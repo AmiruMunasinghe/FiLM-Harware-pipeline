@@ -1,0 +1,21 @@
+# Virtual Environments
+venv/
+env/
+__pycache__/
+*.pyc
+
+# Vivado generated files and directories
+vivado_film/vivado_project/
+vivado_film/.Xil/
+*.jou
+*.log
+*.str
+*.pb
+*.wdf
+*.hwdef
+*.xsa
+.Xil/
+
+# OS generated files
+.DS_Store
+Thumbs.db

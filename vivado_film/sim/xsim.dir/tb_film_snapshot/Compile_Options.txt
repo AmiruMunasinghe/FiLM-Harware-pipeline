@@ -1,0 +1,1 @@
+-debug "typical" -top "tb_film" -snapshot "tb_film_snapshot" -L "unisim" -L "secureip" -L "unimacro" -L "xpm" 
