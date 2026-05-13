@@ -1,4 +1,4 @@
-# tc-film-pipeline (PyTorch to Verilog FiLM Pipeline)
+# film-pipeline (PyTorch to Verilog FiLM Pipeline)
 
 This repository contains an automated PyTorch-to-Verilog pipeline targeting Xilinx FPGAs to extract hardware metrics (Utilization, Fmax) for a FiLM (Feature-wise Linear Modulation) network layer.
 
