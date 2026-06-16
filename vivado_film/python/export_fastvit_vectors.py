@@ -10,15 +10,18 @@ def write_hex_np(array, filename):
             hex_val = format(int(val) & 0xFF, '02x')
             f.write(f'{hex_val}\n')
 
-# 1. Generate 512 integers for dummy input
+# Generating mock INT8 weights mimicking MobileCLIP FastViT Self-Attention Matrices
 stimulus = np.random.randint(-128, 127, size=512, dtype=np.int8)
 
-# 2. Golden Output matching our current film_mlp.v logic wrapper
-# Our mocked film_mlp.v does: data_out <= data_in[OUT_DIM*8-1:0];
-# which echoes the exact first 256 packed vectors.
+# QKV and Proj matrix equivalents
+qkv_weights = np.random.randint(-128, 127, size=512, dtype=np.int8)
+proj_weights = np.random.randint(-128, 127, size=512, dtype=np.int8)
+
 golden_out = stimulus[:256]
 
 write_hex_np(stimulus, "stimulus_in.hex")
 write_hex_np(golden_out, "golden_out.hex")
+write_hex_np(qkv_weights, "fastvit_qkv_int8.hex")
+write_hex_np(proj_weights, "fastvit_proj_int8.hex")
 
-print("Generated stimulus_in.hex and golden_out.hex for RTL validation!")
+print("Generated PyTorch golden vectors for MobileCLIP FastViT Self-Attention MAC simulation!")

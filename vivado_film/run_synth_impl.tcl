@@ -1,7 +1,7 @@
 # run_synth_impl.tcl
 # Automates Synthesis, Implementation, and Report Generation
 
-set project_name "film_hardware"
+set project_name "fastvit_hardware"
 set project_dir "./vivado_project"
 
 catch {close_project}
@@ -9,10 +9,10 @@ catch {close_project}
 # Delete not just cache, but completely wipe synthesis outputs to clear file locks
 file delete -force $project_dir/$project_name.cache
 file delete -force $project_dir/$project_name.runs
-file delete -force $project_dir/$project_name.gen/sources_1/bd/film_accelerator_bd/synth
-file delete -force $project_dir/$project_name.gen/sources_1/bd/film_accelerator_bd/sim
-file delete -force $project_dir/$project_name.gen/sources_1/bd/film_accelerator_bd/hdl
-file delete -force $project_dir/$project_name.gen/sources_1/bd/film_accelerator_bd/ip
+file delete -force $project_dir/$project_name.gen/sources_1/bd/fastvit_accelerator_bd/synth
+file delete -force $project_dir/$project_name.gen/sources_1/bd/fastvit_accelerator_bd/sim
+file delete -force $project_dir/$project_name.gen/sources_1/bd/fastvit_accelerator_bd/hdl
+file delete -force $project_dir/$project_name.gen/sources_1/bd/fastvit_accelerator_bd/ip
 file delete -force $project_dir/$project_name.gen
 file delete -force $project_dir/$project_name.sim
 
@@ -24,7 +24,7 @@ update_compile_order -fileset sources_1
 
 # The part change locked the block design IPs, unlock/upgrade them
 update_ip_catalog
-set bd_file [get_files *film_accelerator_bd.bd]
+set bd_file [get_files *fastvit_accelerator_bd.bd]
 open_bd_design $bd_file
 catch {upgrade_bd_cells [get_bd_cells *]}
 
@@ -44,7 +44,7 @@ generate_target all $bd_file
 set wrapper_path [make_wrapper -files $bd_file -top]
 catch {add_files -norecurse $wrapper_path}
 
-set_property top film_accelerator_bd_wrapper [current_fileset]
+set_property top fastvit_accelerator_bd_wrapper [current_fileset]
 update_compile_order -fileset sources_1
 
 # Force the synthesis into Out-Of-Context (OOC) mode so we don't crash from mapping 
