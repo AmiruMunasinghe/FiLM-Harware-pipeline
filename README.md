@@ -1,24 +1,201 @@
-# film-pipeline (PyTorch to Verilog FiLM Pipeline)
+# MobileCLIP FastViT Hardware Accelerator for VEGA SoC
 
-This repository contains an automated PyTorch-to-Verilog pipeline targeting Xilinx FPGAs to extract hardware metrics (Utilization, Fmax) for a FiLM (Feature-wise Linear Modulation) network layer.
+A custom hardware accelerator targeting the VEGA Processor (AS1061, RISC-V RV64GC) for offloading MobileCLIP FastViT INT8 self-attention and pointwise convolution operations from the CPU to dedicated FPGA logic via AXI4 DMA.
+
+Developed for the **DVCon India 2026 Hardware Design Contest**.
+
+---
 
 ## Features
 
-- **PyTorch INT8 Quantization**: Quantizes the neural network weights and inputs to 8-bit integers for hardware deployment.
-- **Automated Verilog RTL & Testbench Generation**: Exports hardware weights into `.hex` format and generates parameterized Verilog modules for MLP operations and systolic GEMM operations.
-- **Vivado Out-Of-Context (OOC) Synthesis**: Runs automated TCL scripts inside Vivado to perform synthesis without physical I/O constraints to get accurate timing (WNS/Fmax) and resource utilization (LUTs, FF, BRAMs, DSPs).
-- **Automated Timing Closure & Metrics Extraction**: Forces unconnected block design pins to external ports to bypass overly aggressive logic optimization sweeps (`opt_design`).
+- **VEGA SoC Compatible** — 64-bit AXI4 interfaces, 12-bit AXI IDs, 50 MHz operation
+- **AXI4 Slave** — CPU-accessible register file for configuration and status (base `0x20060000`)
+- **AXI4 Master** — DMA engine for DDR3 burst reads/writes (base `0x80000000`)
+- **INT8 Compute Engine** — 8 parallel INT8 multiply-accumulate units with saturation
+- **Controller FSM** — 6-state pipeline: IDLE → WAIT → READ → PROCESS → WRITE → DONE
+- **Modular Design** — 7 synthesizable Verilog modules
+- **Simulation Ready** — Complete testbench with CPU BFM and DDR3 memory model
+
+---
 
 ## Directory Structure
 
-- `vivado_film/python/`: Contains Python model quantization, inference, intermediate tensor caching, and hardware weight `.hex` exporter scripts.
-- `vivado_film/hdl/`: Contains the generated Verilog source code (e.g. `film_mlp.v`, `systolic_gemm_int8.v`) and testbenches.
-- `vivado_film/run_synth_impl.tcl`: The primary TCL script that builds the Vivado project, constrains the clock at 100MHz, prevents logic sweeps, and generates the final hardware metrics.
-- `vivado_film/sim/`: Vivado simulator scripts and batch files to verify functional correctness.
+```
+├── rtl/                          # Synthesizable RTL
+│   ├── accelerator_top.v         # Top-level integration
+│   ├── axi_slave.v               # AXI4 slave (CPU interface)
+│   ├── axi_master.v              # AXI4 master (DDR3 DMA)
+│   ├── register_file.v           # Memory-mapped registers
+│   ├── controller_fsm.v          # Main sequencing FSM
+│   ├── compute_engine.v          # INT8 MAC array
+│   ├── dma_read_engine.v         # DMA read with dual buffering
+│   └── dma_write_engine.v        # DMA write with burst buffering
+├── tb/
+│   └── accelerator_tb.sv         # SystemVerilog testbench
+├── docs/
+│   ├── report.md                 # Technical report (all deliverables)
+│   └── axi_interface.md          # AXI interface documentation
+├── scripts/
+│   ├── Makefile.vivado            # Vivado xsim build
+│   └── Makefile.questa            # Questa/ModelSim build
+├── vivado_film/                   # Legacy Vivado project (Stage 2A/2B)
+└── README.md
+```
 
-## Workflow
+---
 
-1. Train and prepare the neural network in PyTorch.
-2. Run quantization scripts in `vivado_film/python/` to extract `int8` weights and scale factors.
-3. Export golden vectors and hardware stimulus `hex` files to test the Verilog equivalents.
-4. Execute `vivado -mode batch -source vivado_film/run_synth_impl.tcl` to generate the project, synthesize, setup timing constraints, and report final Fmax and resource usages.
+## VEGA SoC Architecture
+
+| Parameter        | Value                |
+|------------------|----------------------|
+| Processor        | AS1061               |
+| ISA              | RISC-V RV64GC        |
+| Clock Frequency  | 50 MHz               |
+| Bus Protocol     | AXI4                 |
+| Data Bus Width   | 64-bit               |
+| Address Bus Width| 64-bit               |
+| AXI ID Width     | 12-bit               |
+
+---
+
+## Accelerator Architecture
+
+```
+AS1061 CPU ──AXI4 Slave──> Register File ──> Controller FSM
+                                                   │
+                                          ┌────────┼────────┐
+                                          ▼        ▼        ▼
+                                      DMA Read  Compute  DMA Write
+                                       Engine   Engine    Engine
+                                          │                  │
+                                          └──AXI4 Master─────┘
+                                                   │
+                                              DDR3 Memory
+```
+
+### Data Flow
+1. CPU configures input/output DDR3 addresses via AXI Slave
+2. CPU sets START bit in control register
+3. FSM triggers DMA read of Input A and Input B from DDR3
+4. Compute engine performs INT8 element-wise multiplication with saturation
+5. DMA write engine bursts results back to DDR3
+6. FSM sets DONE flag; CPU polls and reads status
+
+---
+
+## Register Map
+
+Base address: `0x20060000`
+
+| Offset | Register              | Description                                 |
+|--------|-----------------------|---------------------------------------------|
+| 0x00   | Control/Status        | [0]=Start(W), [1]=Busy(R), [2]=Done(R)      |
+| 0x04   | Reserved              | —                                           |
+| 0x08   | Reserved              | —                                           |
+| 0x0C   | Reserved              | —                                           |
+| 0x10   | Input A Address LSB   | DDR3 source address for input A (lower 32b) |
+| 0x14   | Input A Address MSB   | DDR3 source address for input A (upper 32b) |
+| 0x18   | Reserved              | —                                           |
+| 0x1C   | Input B Address LSB   | DDR3 source address for input B (lower 32b) |
+| 0x20   | Input B Address MSB   | DDR3 source address for input B (upper 32b) |
+| 0x24   | Reserved              | —                                           |
+| 0x28   | Output Address LSB    | DDR3 destination address (lower 32b)        |
+| 0x2C   | Output Address MSB    | DDR3 destination address (upper 32b)        |
+| 0x30   | Reserved              | —                                           |
+
+---
+
+## Memory Map
+
+| Address Range               | Device                      |
+|-----------------------------|-----------------------------|
+| `0x20060000` – `0x20060030` | Accelerator registers       |
+| `0x80000000` – `0xFFFFFFFF` | DDR3 memory (data buffers)  |
+
+---
+
+## Build Instructions
+
+### Prerequisites
+- **Vivado** (2022.2 or later) with `xvlog`, `xelab`, `xsim` in PATH
+- **Questa/ModelSim** (optional alternative simulator)
+
+### Using Vivado Simulator
+
+```bash
+cd scripts
+make -f Makefile.vivado compile    # Compile RTL + testbench
+make -f Makefile.vivado simulate   # Run simulation
+make -f Makefile.vivado wave       # Open waveform viewer
+make -f Makefile.vivado clean      # Remove build artifacts
+```
+
+### Using Questa/ModelSim
+
+```bash
+cd scripts
+make -f Makefile.questa compile    # Compile RTL + testbench
+make -f Makefile.questa simulate   # Run simulation
+make -f Makefile.questa wave       # Open waveform viewer
+make -f Makefile.questa clean      # Remove build artifacts
+```
+
+---
+
+## Expected Simulation Flow
+
+```
+1. Reset (5 cycles)
+2. CPU writes Input A address  → AXI Slave → Register 0x10/0x14
+3. CPU writes Input B address  → AXI Slave → Register 0x1C/0x20
+4. CPU writes Output address   → AXI Slave → Register 0x28/0x2C
+5. CPU writes START=1          → AXI Slave → Register 0x00
+6. DMA reads Input A from DDR3 → AXI Master → 8-beat INCR burst
+7. DMA reads Input B from DDR3 → AXI Master → 8-beat INCR burst
+8. Compute engine processes    → 8 INT8 element-wise multiplies
+9. DMA writes results to DDR3  → AXI Master → 8-beat INCR burst
+10. CPU polls status            → AXI Slave → Register 0x00, DONE=1
+```
+
+### Console Output
+The testbench prints timestamped AXI transactions and a summary:
+```
+  Total latency   : ~1400 ns (~70 clock cycles @ 50 MHz)
+  AXI Slave       : PASS
+  AXI Master DMA  : PASS
+  Compute Engine  : PASS
+  FSM Flow        : IDLE -> WAIT -> READ -> PROCESS -> WRITE -> DONE
+```
+
+---
+
+## Waveform Signals of Interest
+
+| Signal Group     | Key Signals                                          |
+|------------------|------------------------------------------------------|
+| Clock/Reset      | `clk`, `rst_n`                                       |
+| AXI Slave Write  | `s_axi_awvalid`, `s_axi_awready`, `s_axi_wdata`     |
+| AXI Slave Read   | `s_axi_arvalid`, `s_axi_rdata`, `s_axi_rvalid`      |
+| Register File    | `u_register_file/ctrl_reg`, `start`, `busy`, `done`  |
+| FSM              | `u_controller_fsm/state`                             |
+| AXI Master Read  | `m_axi_arvalid`, `m_axi_rdata`, `m_axi_rlast`       |
+| AXI Master Write | `m_axi_awvalid`, `m_axi_wdata`, `m_axi_wlast`       |
+| Compute          | `u_compute/data_a`, `u_compute/result`               |
+
+---
+
+## Assumptions
+
+- The VEGA SoC provides a standard AXI4 interconnect at 50 MHz
+- DDR3 controller responds to AXI4 burst transactions without back-pressure stalls
+- Input data is pre-quantized to INT8 and stored contiguously in DDR3
+- Burst length of 8 beats (64 bytes) is within DDR3 controller limits
+- Single outstanding transaction per DMA direction
+
+## Limitations
+
+- Compute engine performs element-wise multiply (not full matrix multiply)
+- Fixed burst length of 8 beats; does not support variable-length transfers
+- Single-channel DMA (no concurrent read + write)
+- No interrupt output (CPU must poll status register)
+- No error handling for AXI SLVERR/DECERR responses
