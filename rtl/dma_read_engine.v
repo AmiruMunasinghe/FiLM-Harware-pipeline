@@ -10,7 +10,12 @@ module dma_read_engine #(
 
     // FSM control
     input  wire                    start,
-    output reg                     done,
+    output reg                     done,            // pulses once A and B are fully buffered
+    input  wire                    stream_trigger,  // pulse to begin streaming buffered data
+                                                      // to the compute engine (wired to compute_start
+                                                      // so streaming is synchronized with the consumer
+                                                      // becoming ready, instead of firing the moment the
+                                                      // DMA burst completes)
 
     // Addresses from register file
     input  wire [ADDR_WIDTH-1:0]   addr_a,
@@ -29,17 +34,17 @@ module dma_read_engine #(
     output reg                     data_valid
 );
 
-    localparam [2:0] IDLE    = 3'd0,
-                     READ_A  = 3'd1,
-                     READ_B  = 3'd2,
-                     FINISH  = 3'd3;
+    localparam [2:0] IDLE        = 3'd0,
+                     READ_A      = 3'd1,
+                     READ_B      = 3'd2,
+                     WAIT_STREAM = 3'd3,
+                     STREAM      = 3'd4;
 
-    reg [2:0] state, next_state;
+    reg [2:0] state;
     reg [DATA_WIDTH-1:0] buf_a [0:BURST_LEN-1];
     reg [DATA_WIDTH-1:0] buf_b [0:BURST_LEN-1];
     reg [7:0] wr_idx;
     reg [7:0] rd_idx;
-    reg       burst_a_active;
 
     integer i;
 
@@ -50,25 +55,26 @@ module dma_read_engine #(
             rd_idx       <= 8'd0;
             axi_rd_start <= 1'b0;
             axi_rd_addr  <= {ADDR_WIDTH{1'b0}};
-            burst_a_active <= 1'b0;
+            done         <= 1'b0;
+            data_valid   <= 1'b0;
+            data_a       <= {DATA_WIDTH{1'b0}};
+            data_b       <= {DATA_WIDTH{1'b0}};
             for (i = 0; i < BURST_LEN; i = i + 1) begin
                 buf_a[i] <= {DATA_WIDTH{1'b0}};
                 buf_b[i] <= {DATA_WIDTH{1'b0}};
             end
         end else begin
-            // Default: clear outputs
-            done       <= 1'b0;
-            data_valid <= 1'b0;
+            done         <= 1'b0;
+            data_valid   <= 1'b0;
             axi_rd_start <= 1'b0;
 
             case (state)
                 IDLE: begin
                     if (start) begin
-                        axi_rd_start   <= 1'b1;
-                        axi_rd_addr    <= addr_a;
-                        wr_idx         <= 8'd0;
-                        burst_a_active <= 1'b1;
-                        state          <= READ_A;
+                        axi_rd_start <= 1'b1;
+                        axi_rd_addr  <= addr_a;
+                        wr_idx       <= 8'd0;
+                        state        <= READ_A;
                     end
                 end
 
@@ -78,11 +84,10 @@ module dma_read_engine #(
                         wr_idx        <= wr_idx + 1'b1;
                     end
                     if (axi_rd_done) begin
-                        axi_rd_start   <= 1'b1;
-                        axi_rd_addr    <= addr_b;
-                        wr_idx         <= 8'd0;
-                        burst_a_active <= 1'b0;
-                        state          <= READ_B;
+                        axi_rd_start <= 1'b1;
+                        axi_rd_addr  <= addr_b;
+                        wr_idx       <= 8'd0;
+                        state        <= READ_B;
                     end
                 end
 
@@ -92,18 +97,24 @@ module dma_read_engine #(
                         wr_idx        <= wr_idx + 1'b1;
                     end
                     if (axi_rd_done) begin
+                        done   <= 1'b1;
                         rd_idx <= 8'd0;
-                        state  <= FINISH;
+                        state  <= WAIT_STREAM;
                     end
                 end
 
-                FINISH: begin
+                WAIT_STREAM: begin
+                    if (stream_trigger) begin
+                        state <= STREAM;
+                    end
+                end
+
+                STREAM: begin
                     data_a     <= buf_a[rd_idx];
                     data_b     <= buf_b[rd_idx];
                     data_valid <= 1'b1;
                     rd_idx     <= rd_idx + 1'b1;
                     if (rd_idx == BURST_LEN - 1) begin
-                        done  <= 1'b1;
                         state <= IDLE;
                     end
                 end

@@ -114,7 +114,6 @@ module accelerator_top #(
     wire        compute_done;
 
     // FSM <-> DMA write engine
-    wire        dma_wr_start;
     wire        dma_wr_done;
 
     // DMA read -> compute
@@ -213,7 +212,6 @@ module accelerator_top #(
         .dma_rd_done   (dma_rd_done),
         .compute_start (compute_start),
         .compute_done  (compute_done),
-        .dma_wr_start  (dma_wr_start),
         .dma_wr_done   (dma_wr_done)
     );
 
@@ -226,6 +224,7 @@ module accelerator_top #(
         .rst_n            (rst_n),
         .start            (dma_rd_start),
         .done             (dma_rd_done),
+        .stream_trigger   (compute_start),
         .addr_a           (input_a_addr),
         .addr_b           (input_b_addr),
         .axi_rd_start     (axi_rd_start),
@@ -259,7 +258,6 @@ module accelerator_top #(
     ) u_dma_write (
         .clk              (clk),
         .rst_n            (rst_n),
-        .start            (dma_wr_start),
         .done             (dma_wr_done),
         .addr_out         (output_addr),
         .result           (compute_result),

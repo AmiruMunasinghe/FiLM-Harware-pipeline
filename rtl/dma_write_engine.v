@@ -8,8 +8,11 @@ module dma_write_engine #(
     input  wire                    clk,
     input  wire                    rst_n,
 
-    // FSM control
-    input  wire                    start,
+    // Pulses once the buffered burst has been written to DDR3.
+    // There is no "start" input: this engine continuously buffers
+    // compute_engine results as they arrive (which happens during the
+    // FSM's PROCESS state, before WRITE_MEMORY is ever entered) and
+    // autonomously issues the AXI burst once 8 results are collected.
     output reg                     done,
 
     // Address from register file
@@ -27,9 +30,8 @@ module dma_write_engine #(
     input  wire                    axi_wr_done
 );
 
-    localparam [1:0] IDLE    = 2'd0,
-                     BUFFER  = 2'd1,
-                     WRITE   = 2'd2;
+    localparam [1:0] BUFFER = 1'd0,
+                     WRITE  = 1'd1;
 
     reg [1:0] state;
     reg [DATA_WIDTH-1:0] result_buf [0:BURST_LEN-1];
@@ -40,7 +42,7 @@ module dma_write_engine #(
 
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
-            state             <= IDLE;
+            state             <= BUFFER;
             done              <= 1'b0;
             axi_wr_start      <= 1'b0;
             axi_wr_addr       <= {ADDR_WIDTH{1'b0}};
@@ -56,13 +58,6 @@ module dma_write_engine #(
             axi_wr_start      <= 1'b0;
 
             case (state)
-                IDLE: begin
-                    if (start) begin
-                        wr_idx <= 8'd0;
-                        state  <= BUFFER;
-                    end
-                end
-
                 BUFFER: begin
                     if (result_valid) begin
                         result_buf[wr_idx] <= result;
@@ -71,6 +66,7 @@ module dma_write_engine #(
                             axi_wr_start <= 1'b1;
                             axi_wr_addr  <= addr_out;
                             rd_idx       <= 8'd0;
+                            wr_idx       <= 8'd0;
                             state        <= WRITE;
                         end
                     end
@@ -84,11 +80,11 @@ module dma_write_engine #(
                     end
                     if (axi_wr_done) begin
                         done  <= 1'b1;
-                        state <= IDLE;
+                        state <= BUFFER;
                     end
                 end
 
-                default: state <= IDLE;
+                default: state <= BUFFER;
             endcase
         end
     end

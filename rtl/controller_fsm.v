@@ -13,12 +13,16 @@ module controller_fsm (
     output wire        dma_rd_start,
     input  wire        dma_rd_done,
 
-    // Compute engine control
+    // Compute engine control (also drives dma_read_engine's stream_trigger,
+    // so buffered input data starts streaming exactly when compute_engine
+    // arms itself - see dma_read_engine.v for why this can't be a plain
+    // level-held "busy" signal)
     output wire        compute_start,
     input  wire        compute_done,
 
-    // DMA write engine control
-    output wire        dma_wr_start,
+    // DMA write engine status. The write engine has no start input - it
+    // buffers compute_engine results autonomously and self-triggers its
+    // AXI burst once a full batch is collected (see dma_write_engine.v).
     input  wire        dma_wr_done
 );
 
@@ -53,9 +57,8 @@ module controller_fsm (
             state_prev <= state;
     end
 
-    assign dma_rd_start  = (state == S_READ_MEMORY)  && (state_prev != S_READ_MEMORY);
-    assign compute_start = (state == S_PROCESS)      && (state_prev != S_PROCESS);
-    assign dma_wr_start  = (state == S_WRITE_MEMORY) && (state_prev != S_WRITE_MEMORY);
+    assign dma_rd_start  = (state == S_READ_MEMORY) && (state_prev != S_READ_MEMORY);
+    assign compute_start = (state == S_PROCESS)     && (state_prev != S_PROCESS);
 
     always @(*) begin
         next_state = state;
