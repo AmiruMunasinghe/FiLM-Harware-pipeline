@@ -10,15 +10,15 @@ module controller_fsm (
     output reg         done,
 
     // DMA read engine control
-    output reg         dma_rd_start,
+    output wire        dma_rd_start,
     input  wire        dma_rd_done,
 
     // Compute engine control
-    output reg         compute_start,
+    output wire        compute_start,
     input  wire        compute_done,
 
     // DMA write engine control
-    output reg         dma_wr_start,
+    output wire        dma_wr_start,
     input  wire        dma_wr_done
 );
 
@@ -30,6 +30,7 @@ module controller_fsm (
                      S_DONE         = 3'd5;
 
     reg [2:0] state, next_state;
+    reg [2:0] state_prev;
 
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n)
@@ -38,13 +39,28 @@ module controller_fsm (
             state <= next_state;
     end
 
+    // Track previous state to derive single-cycle entry pulses.
+    // The combinational "busy" outputs of this FSM stay high for an
+    // entire state's duration, but the DMA/compute sub-modules only
+    // arm on a rising edge of their start input from their own IDLE
+    // state. A level-held start would re-trigger them the instant they
+    // return to IDLE, one cycle before this FSM advances - so start
+    // signals must be exactly one cycle wide.
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n)
+            state_prev <= S_IDLE;
+        else
+            state_prev <= state;
+    end
+
+    assign dma_rd_start  = (state == S_READ_MEMORY)  && (state_prev != S_READ_MEMORY);
+    assign compute_start = (state == S_PROCESS)      && (state_prev != S_PROCESS);
+    assign dma_wr_start  = (state == S_WRITE_MEMORY) && (state_prev != S_WRITE_MEMORY);
+
     always @(*) begin
-        next_state    = state;
-        busy          = 1'b0;
-        done          = 1'b0;
-        dma_rd_start  = 1'b0;
-        compute_start = 1'b0;
-        dma_wr_start  = 1'b0;
+        next_state = state;
+        busy       = 1'b0;
+        done       = 1'b0;
 
         case (state)
             S_IDLE: begin
@@ -57,22 +73,19 @@ module controller_fsm (
             end
 
             S_READ_MEMORY: begin
-                busy         = 1'b1;
-                dma_rd_start = 1'b1;
+                busy = 1'b1;
                 if (dma_rd_done)
                     next_state = S_PROCESS;
             end
 
             S_PROCESS: begin
-                busy          = 1'b1;
-                compute_start = 1'b1;
+                busy = 1'b1;
                 if (compute_done)
                     next_state = S_WRITE_MEMORY;
             end
 
             S_WRITE_MEMORY: begin
-                busy         = 1'b1;
-                dma_wr_start = 1'b1;
+                busy = 1'b1;
                 if (dma_wr_done)
                     next_state = S_DONE;
             end
