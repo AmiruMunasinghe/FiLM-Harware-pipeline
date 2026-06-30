@@ -14,7 +14,11 @@ vivado_film/.Xil/
 *.wdf
 *.hwdef
 *.xsa
+*.wdb
 .Xil/
+scripts/sim_vivado/
+scripts/sim_questa/
+scripts/compile_log.txt
 
 # OS generated files
 .DS_Store

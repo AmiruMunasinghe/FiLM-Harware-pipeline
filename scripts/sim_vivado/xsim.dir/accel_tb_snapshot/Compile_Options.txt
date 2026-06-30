@@ -1,1 +1,0 @@
-"accelerator_tb" -s "accel_tb_snapshot" -timescale "1ns/1ps" -debug "typical" 

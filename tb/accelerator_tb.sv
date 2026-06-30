@@ -171,38 +171,6 @@ module accelerator_tb;
     );
 
     // =========================================================
-    // Debug: state transition monitor (diagnostic only)
-    // =========================================================
-    reg [2:0] dbg_fsm_state_prev     = 3'b111;
-    reg [2:0] dbg_dma_rd_state_prev  = 3'b111;
-    reg [1:0] dbg_axi_rd_state_prev  = 2'b11;
-    reg [1:0] dbg_dma_wr_state_prev  = 2'b11;
-    reg [1:0] dbg_axi_wr_state_prev  = 2'b11;
-
-    always @(posedge clk) begin
-        if (dut.u_controller_fsm.state !== dbg_fsm_state_prev) begin
-            $display("[%0t] FSM state -> %0d", $time, dut.u_controller_fsm.state);
-            dbg_fsm_state_prev <= dut.u_controller_fsm.state;
-        end
-        if (dut.u_dma_read.state !== dbg_dma_rd_state_prev) begin
-            $display("[%0t] DMA_READ state -> %0d", $time, dut.u_dma_read.state);
-            dbg_dma_rd_state_prev <= dut.u_dma_read.state;
-        end
-        if (dut.u_axi_master.rd_state !== dbg_axi_rd_state_prev) begin
-            $display("[%0t] AXI_MASTER rd_state -> %0d", $time, dut.u_axi_master.rd_state);
-            dbg_axi_rd_state_prev <= dut.u_axi_master.rd_state;
-        end
-        if (dut.u_dma_write.state !== dbg_dma_wr_state_prev) begin
-            $display("[%0t] DMA_WRITE state -> %0d", $time, dut.u_dma_write.state);
-            dbg_dma_wr_state_prev <= dut.u_dma_write.state;
-        end
-        if (dut.u_axi_master.wr_state !== dbg_axi_wr_state_prev) begin
-            $display("[%0t] AXI_MASTER wr_state -> %0d", $time, dut.u_axi_master.wr_state);
-            dbg_axi_wr_state_prev <= dut.u_axi_master.wr_state;
-        end
-    end
-
-    // =========================================================
     // DDR3 Memory Model (simple behavioral)
     // =========================================================
     reg [63:0] ddr3_mem [0:1023];
