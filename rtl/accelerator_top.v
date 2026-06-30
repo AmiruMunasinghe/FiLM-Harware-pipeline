@@ -137,6 +137,7 @@ module accelerator_top #(
     wire [AXI_ADDR_WIDTH-1:0]   axi_wr_addr;
     wire [AXI_DATA_WIDTH-1:0]   axi_wr_data;
     wire                        axi_wr_data_valid;
+    wire                        axi_wr_data_ready;
     wire                        axi_wr_done;
 
     // =========================================================
@@ -266,6 +267,7 @@ module accelerator_top #(
         .axi_wr_addr      (axi_wr_addr),
         .axi_wr_data      (axi_wr_data),
         .axi_wr_data_valid(axi_wr_data_valid),
+        .axi_wr_data_ready(axi_wr_data_ready),
         .axi_wr_done      (axi_wr_done)
     );
 
@@ -315,6 +317,7 @@ module accelerator_top #(
         .wr_addr        (axi_wr_addr),
         .wr_data        (axi_wr_data),
         .wr_data_valid  (axi_wr_data_valid),
+        .wr_data_ready  (axi_wr_data_ready),
         .wr_done        (axi_wr_done)
     );
 

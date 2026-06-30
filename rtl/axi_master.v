@@ -60,6 +60,7 @@ module axi_master #(
     input  wire [AXI_ADDR_WIDTH-1:0]   wr_addr,
     input  wire [AXI_DATA_WIDTH-1:0]   wr_data,
     input  wire                        wr_data_valid,
+    output wire                        wr_data_ready,
     output reg                         wr_done
 );
 
@@ -138,6 +139,11 @@ module axi_master #(
     reg [7:0] wr_beat_cnt;
     reg [AXI_ADDR_WIDTH-1:0] wr_base_addr;
 
+    // Ready for a new beat whenever the write-data register isn't
+    // currently holding an un-acknowledged word - either nothing is in
+    // flight yet, or the bus just accepted the previous beat this cycle.
+    assign wr_data_ready = (wr_state == WR_DATA) && (!m_axi_wvalid || m_axi_wready);
+
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             wr_state       <= WR_IDLE;
@@ -180,21 +186,26 @@ module axi_master #(
                 end
 
                 WR_DATA: begin
-                    if (wr_data_valid) begin
+                    // Load a new beat only when the upstream producer has
+                    // valid data AND this register is free to accept it
+                    // (wr_data_ready). This keeps the local beat counter
+                    // in lockstep with words actually latched for the bus,
+                    // instead of free-running off wr_data_valid alone.
+                    if (wr_data_valid && wr_data_ready) begin
                         m_axi_wdata  <= wr_data;
                         m_axi_wstrb  <= {(AXI_DATA_WIDTH/8){1'b1}};
                         m_axi_wvalid <= 1'b1;
                         wr_beat_cnt  <= wr_beat_cnt + 1'b1;
-                        if (wr_beat_cnt == BURST_LEN - 1)
-                            m_axi_wlast <= 1'b1;
-                    end
-                    if (m_axi_wready && m_axi_wvalid) begin
+                        m_axi_wlast  <= (wr_beat_cnt == BURST_LEN - 1);
+                    end else if (m_axi_wready && m_axi_wvalid) begin
                         m_axi_wvalid <= 1'b0;
-                        if (m_axi_wlast) begin
-                            m_axi_wlast  <= 1'b0;
-                            m_axi_bready <= 1'b1;
-                            wr_state     <= WR_RESP;
-                        end
+                    end
+
+                    if (m_axi_wready && m_axi_wvalid && m_axi_wlast) begin
+                        m_axi_wvalid <= 1'b0;
+                        m_axi_wlast  <= 1'b0;
+                        m_axi_bready <= 1'b1;
+                        wr_state     <= WR_RESP;
                     end
                 end
 
