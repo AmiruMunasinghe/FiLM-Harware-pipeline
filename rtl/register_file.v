@@ -61,9 +61,16 @@ module register_file (
             out_addr_msb  <= 32'd0;
             rsvd_30       <= 32'd0;
         end else begin
-            // FSM status always reflected in ctrl_reg
+            // FSM status
             ctrl_reg[1] <= busy;
-            ctrl_reg[2] <= done;
+
+            // DONE is sticky: controller_fsm only pulses "done" for a
+            // single cycle (S_DONE -> S_IDLE), which a polling CPU read
+            // can easily miss entirely between AXI transactions. Latch
+            // it here and only clear it when the CPU issues the next
+            // START, so software is guaranteed to observe completion.
+            if (done)
+                ctrl_reg[2] <= 1'b1;
 
             // Auto-clear start once FSM acknowledges
             if (busy)
@@ -71,7 +78,11 @@ module register_file (
 
             if (wr_en) begin
                 case (wr_addr)
-                    6'h00: ctrl_reg[0]    <= wr_data[0]; // only bit 0 writable
+                    6'h00: begin
+                        ctrl_reg[0] <= wr_data[0]; // only bit 0 writable
+                        if (wr_data[0])
+                            ctrl_reg[2] <= 1'b0;   // clear stale DONE on new START
+                    end
                     6'h04: rsvd_04        <= wr_data;
                     6'h08: rsvd_08        <= wr_data;
                     6'h0C: rsvd_0C        <= wr_data;
