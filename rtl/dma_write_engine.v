@@ -32,9 +32,9 @@ module dma_write_engine #(
                      WRITE   = 2'd2;
 
     reg [1:0] state;
-    reg [DATA_WIDTH-1:0] buf [0:BURST_LEN-1];
-    reg [3:0] wr_idx;
-    reg [3:0] rd_idx;
+    reg [DATA_WIDTH-1:0] result_buf [0:BURST_LEN-1];
+    reg [7:0] wr_idx;
+    reg [7:0] rd_idx;
 
     integer i;
 
@@ -46,39 +46,39 @@ module dma_write_engine #(
             axi_wr_addr       <= {ADDR_WIDTH{1'b0}};
             axi_wr_data       <= {DATA_WIDTH{1'b0}};
             axi_wr_data_valid <= 1'b0;
-            wr_idx            <= 4'd0;
-            rd_idx            <= 4'd0;
+            wr_idx            <= 8'd0;
+            rd_idx            <= 8'd0;
             for (i = 0; i < BURST_LEN; i = i + 1)
-                buf[i] <= {DATA_WIDTH{1'b0}};
+                result_buf[i] <= {DATA_WIDTH{1'b0}};
         end else begin
             done              <= 1'b0;
             axi_wr_data_valid <= 1'b0;
+            axi_wr_start      <= 1'b0;
 
             case (state)
                 IDLE: begin
                     if (start) begin
-                        wr_idx <= 4'd0;
+                        wr_idx <= 8'd0;
                         state  <= BUFFER;
                     end
                 end
 
                 BUFFER: begin
                     if (result_valid) begin
-                        buf[wr_idx] <= result;
-                        wr_idx      <= wr_idx + 1'b1;
+                        result_buf[wr_idx] <= result;
+                        wr_idx             <= wr_idx + 1'b1;
                         if (wr_idx == BURST_LEN - 1) begin
                             axi_wr_start <= 1'b1;
                             axi_wr_addr  <= addr_out;
-                            rd_idx       <= 4'd0;
+                            rd_idx       <= 8'd0;
                             state        <= WRITE;
                         end
                     end
                 end
 
                 WRITE: begin
-                    axi_wr_start <= 1'b0;
                     if (rd_idx < BURST_LEN) begin
-                        axi_wr_data       <= buf[rd_idx];
+                        axi_wr_data       <= result_buf[rd_idx];
                         axi_wr_data_valid <= 1'b1;
                         rd_idx            <= rd_idx + 1'b1;
                     end
