@@ -41,7 +41,7 @@ class FiLMScorer(nn.Module):
         modulated   = modulated * det_scores.unsqueeze(1)
         return self.scorer(modulated).squeeze(1)
 
-model_path = r"c:\Users\ROG\OneDrive\Desktop\DVCON\COCO-on-GGNN-vs-FiLM\FiLM\Outputs\film_final.pth"
+model_path = r"C:\Users\Sasith Induwara\Documents\COCO-on-GGNN-vs-FiLM\weights\film_final.pth"
 film = FiLMScorer()
 # Ignore shape mismatch for test if need be, but we should load strictly
 film.load_state_dict(torch.load(model_path, map_location="cpu"))

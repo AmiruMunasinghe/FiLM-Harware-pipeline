@@ -20,6 +20,38 @@ scripts/sim_vivado/
 scripts/sim_questa/
 scripts/compile_log.txt
 
+# Report screenshots (generated per screenshot_guide.md)
+docs/screenshots/
+
+# LaTeX build artifacts
+report/*.aux
+report/*.bbl
+report/*.blg
+report/*.fdb_latexmk
+report/*.fls
+report/*.out
+report/*.synctex.gz
+report/*.toc
+
 # OS generated files
 .DS_Store
 Thumbs.db
+
+# Large archives and frozen submission snapshots
+*.zip
+DVCon_Stage2B_Submission47/
+stage2b_zip_temp/
+feat/
+
+# Simulation outputs
+vivado_film/sim/xsim.dir/
+vivado_film/sim/*.wdb
+vivado_film/sim/fv_*.txt
+xsim.dir/
+scripts/sim_vivado/*.txt
+
+# Synthesis run outputs (reports in synth_ooc/ are worth keeping)
+vivado_film/synth_console.txt
+vivado_film/synth_status.txt
+vivado_film/synth_run.log
+vivado_film/vivado*.str

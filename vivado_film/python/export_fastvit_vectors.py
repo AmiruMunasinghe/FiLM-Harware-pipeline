@@ -1,7 +1,7 @@
 import numpy as np
 from pathlib import Path
 
-OUT_DIR = Path("C:/Users/ROG/OneDrive/Desktop/DVCON/vivado_film/python/hardware_weights")
+OUT_DIR = Path(__file__).resolve().parent / "hardware_weights"
 OUT_DIR.mkdir(exist_ok=True, parents=True)
 
 def write_hex_np(array, filename):
