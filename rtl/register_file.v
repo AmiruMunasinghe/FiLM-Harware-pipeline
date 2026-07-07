@@ -21,13 +21,20 @@ module register_file (
     // Addresses to DMA engines
     output wire [63:0] input_a_addr,
     output wire [63:0] input_b_addr,
-    output wire [63:0] output_addr
+    output wire [63:0] output_addr,
+
+    // FiLM engine configuration / status
+    output wire [1:0]  mode,          // 0 = element-wise multiply, 1 = FiLM
+    output wire [3:0]  task_id,       // 0..13
+    output wire [4:0]  num_objects,   // 1..16
+    input  wire [7:0]  film_best_idx,
+    input  wire [7:0]  film_best_logit
 );
 
     // Register storage
     reg [31:0] ctrl_reg;        // 0x00: [0]=start, [1]=busy, [2]=done
-    reg [31:0] rsvd_04;         // 0x04
-    reg [31:0] rsvd_08;         // 0x08
+    reg [31:0] mode_reg;        // 0x04: [1:0]=mode (0=elementwise, 1=FiLM)
+    reg [31:0] film_cfg;        // 0x08: [3:0]=task_id, [12:8]=num_objects
     reg [31:0] rsvd_0C;         // 0x0C
     reg [31:0] in_a_addr_lsb;   // 0x10
     reg [31:0] in_a_addr_msb;   // 0x14
@@ -37,19 +44,22 @@ module register_file (
     reg [31:0] rsvd_24;         // 0x24
     reg [31:0] out_addr_lsb;    // 0x28
     reg [31:0] out_addr_msb;    // 0x2C
-    reg [31:0] rsvd_30;         // 0x30
+                                // 0x30: RESULT (read-only, from film_engine)
 
     assign start = ctrl_reg[0];
     assign input_a_addr = {in_a_addr_msb, in_a_addr_lsb};
     assign input_b_addr = {in_b_addr_msb, in_b_addr_lsb};
     assign output_addr  = {out_addr_msb, out_addr_lsb};
+    assign mode         = mode_reg[1:0];
+    assign task_id      = film_cfg[3:0];
+    assign num_objects  = film_cfg[12:8];
 
     // Write logic
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             ctrl_reg      <= 32'd0;
-            rsvd_04       <= 32'd0;
-            rsvd_08       <= 32'd0;
+            mode_reg      <= 32'd0;
+            film_cfg      <= 32'd0;
             rsvd_0C       <= 32'd0;
             in_a_addr_lsb <= 32'd0;
             in_a_addr_msb <= 32'd0;
@@ -59,7 +69,6 @@ module register_file (
             rsvd_24       <= 32'd0;
             out_addr_lsb  <= 32'd0;
             out_addr_msb  <= 32'd0;
-            rsvd_30       <= 32'd0;
         end else begin
             // FSM status
             ctrl_reg[1] <= busy;
@@ -83,8 +92,8 @@ module register_file (
                         if (wr_data[0])
                             ctrl_reg[2] <= 1'b0;   // clear stale DONE on new START
                     end
-                    6'h04: rsvd_04        <= wr_data;
-                    6'h08: rsvd_08        <= wr_data;
+                    6'h04: mode_reg       <= wr_data;
+                    6'h08: film_cfg       <= wr_data;
                     6'h0C: rsvd_0C        <= wr_data;
                     6'h10: in_a_addr_lsb  <= wr_data;
                     6'h14: in_a_addr_msb  <= wr_data;
@@ -94,7 +103,6 @@ module register_file (
                     6'h24: rsvd_24        <= wr_data;
                     6'h28: out_addr_lsb   <= wr_data;
                     6'h2C: out_addr_msb   <= wr_data;
-                    6'h30: rsvd_30        <= wr_data;
                     default: ;
                 endcase
             end
@@ -105,8 +113,8 @@ module register_file (
     always @(*) begin
         case (rd_addr)
             6'h00: rd_data = ctrl_reg;
-            6'h04: rd_data = rsvd_04;
-            6'h08: rd_data = rsvd_08;
+            6'h04: rd_data = mode_reg;
+            6'h08: rd_data = film_cfg;
             6'h0C: rd_data = rsvd_0C;
             6'h10: rd_data = in_a_addr_lsb;
             6'h14: rd_data = in_a_addr_msb;
@@ -116,7 +124,7 @@ module register_file (
             6'h24: rd_data = rsvd_24;
             6'h28: rd_data = out_addr_lsb;
             6'h2C: rd_data = out_addr_msb;
-            6'h30: rd_data = rsvd_30;
+            6'h30: rd_data = {16'd0, film_best_logit, film_best_idx};
             default: rd_data = 32'd0;
         endcase
     end

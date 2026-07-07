@@ -20,9 +20,8 @@ module compute_engine #(
     output reg                     result_valid
 );
 
-    // INT8 MAC array: multiply-accumulate pairs of 8-bit elements from A and B,
-    // saturate to 8-bit output per element. This models the FastViT pointwise
-    // convolution offloaded from the VEGA CPU.
+    // INT8 element-wise multiply: multiply pairs of signed 8-bit elements,
+    // saturate 16-bit product to signed 8-bit output per element.
 
     reg [2:0] cycle_cnt;
     reg       processing;
