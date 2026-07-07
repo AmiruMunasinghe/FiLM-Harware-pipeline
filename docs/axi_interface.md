@@ -22,18 +22,27 @@ Base address: `0x20060000`
 | Offset | Register              | Access | Description                           |
 |--------|-----------------------|--------|---------------------------------------|
 | 0x00   | Control/Status        | R/W    | [0]=Start, [1]=Busy(RO), [2]=Done(RO)|
-| 0x04   | Reserved              | R/W    | Reserved for future use               |
-| 0x08   | Reserved              | R/W    | Reserved for future use               |
+| 0x04   | Mode                  | R/W    | [1:0]: 0=element-wise INT8 multiply, 1=FiLM reasoning pipeline |
+| 0x08   | FiLM Config           | R/W    | [3:0]=task_id (0..13), [12:8]=num_objects (1..16) |
 | 0x0C   | Reserved              | R/W    | Reserved for future use               |
-| 0x10   | Input A Address LSB   | R/W    | Lower 32 bits of input A DDR3 address |
+| 0x10   | Input A Address LSB   | R/W    | Lower 32 bits of input A DDR3 address (FiLM mode: object-embedding base, N x 512 B) |
 | 0x14   | Input A Address MSB   | R/W    | Upper 32 bits of input A DDR3 address |
 | 0x18   | Reserved              | R/W    | Reserved for future use               |
-| 0x1C   | Input B Address LSB   | R/W    | Lower 32 bits of input B DDR3 address |
+| 0x1C   | Input B Address LSB   | R/W    | Lower 32 bits of input B DDR3 address (unused in FiLM mode) |
 | 0x20   | Input B Address MSB   | R/W    | Upper 32 bits of input B DDR3 address |
 | 0x24   | Reserved              | R/W    | Reserved for future use               |
 | 0x28   | Output Address LSB    | R/W    | Lower 32 bits of output DDR3 address  |
 | 0x2C   | Output Address MSB    | R/W    | Upper 32 bits of output DDR3 address  |
-| 0x30   | Reserved              | R/W    | Reserved for future use               |
+| 0x30   | Result                | RO     | [7:0]=best object index, [15:8]=best logit (INT8), valid after DONE in FiLM mode |
+
+### FiLM Mode Output Layout (8 x 64-bit burst at Output Address)
+
+| Word | Content                                                          |
+|------|------------------------------------------------------------------|
+| 0-1  | 16 INT8 logits, object i at byte i (absent objects read -128)    |
+| 2    | Ranking: nibble s = object index of rank s (rank 0 = best)       |
+| 3    | [7:0]=best index, [15:8]=best logit, rest zero                   |
+| 4-7  | Zero (reserved)                                                  |
 
 ### Control Register (0x00) Bit Fields
 | Bit | Name  | Type | Description                              |

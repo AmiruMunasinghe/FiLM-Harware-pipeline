@@ -1,47 +1,335 @@
-\documentclass{article}
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.5cm]{geometry}
 \usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{placeins}
 
-\title{Stage 2B Deliverables: TensorGate MobileCLIP FastViT Hardware Acceleration}
-\author{DVCon Team}
-\date{June 2026}
+\lstset{
+  basicstyle=\ttfamily\small,
+  frame=single,
+  breaklines=true,
+  backgroundcolor=\color{gray!10},
+  columns=fullflexible
+}
+
+\title{\vspace{-1.5cm}DVCon India 2026 Stage 2B Deliverables:\\
+  FiLM Task-Aware Reasoning Accelerator for VEGA SoC}
+\author{
+  Munasinghe A.I \and Ranasinghe D.P.H \and Induwara M.L.A.S \\[4pt]
+  \textit{University of Moratuwa, TensorGate} \\
+  \textit{Submission 47}
+}
+\date{July 2026}
 
 \begin{document}
 \maketitle
+\thispagestyle{empty}
 
-\section{Introduction and Architecture Pivot}
-Revisiting our Stage 2A findings, profiling our task-aware object detection pipeline revealed that the YOLOv8 and MobileCLIP-S1 vision encoders contribute $>95\%$ of processor latency. The FiLM reasoning module constitutes $<1\%$ of math operations, executing in under 1ms on the ARM PS. Consequently, to maximize our system \textit{Acceleration Achieved}, we repositioned our Custom INT8 MAC Array to directly resolve the DDR4 bandwidth wall throttling the MobileCLIP FastViT self-attention and pointwise operations, keeping FiLM software-defined as originally proposed.
+% ============================================================
+\section{Introduction and Scope}
+% ============================================================
 
+Stage 2A profiling on an AMD Ryzen 7 7840HS showed MobileCLIP-S1 dominating pipeline latency at ${\sim}95\%$, with YOLOv8n at ${\sim}5\%$ and FiLM reasoning under 1\%. Stage 2B therefore delivers hardware on two complementary fronts, both built on \textbf{one shared INT8 compute datapath}:
+
+\begin{enumerate}
+  \item A \textbf{16$\times$16 INT8 MAC array} (256 MACs/cycle) with per-channel bias and fixed-point requantisation, demonstrated on a \textbf{real MobileCLIP FastViT layer} --- the stage-3 self-attention output projection (\texttt{visual.trunk.stages.3.blocks.0.token\_mixer.proj}, $512\times512$, genuine pretrained weights) --- directly addressing the profiled MobileCLIP bottleneck.
+  \item The \textbf{complete FiLM reasoning pipeline in hardware}: $\gamma/\beta$ generator MLPs ($512{\to}256{\to}512$), element-wise $\gamma \cdot x + \beta$ modulation, the $512{\to}256{\to}128{\to}1$ scorer MLP, a 14-task text-embedding BRAM cache, and a 16-entry bitonic sorting network for hardware object ranking --- realising the FiLM modulation unit, embedding cache and hardware sorting proposed in Stage 1.
+\end{enumerate}
+
+Every figure below marked \emph{measured} comes from Vivado xsim 2024.2 simulation of the synthesizable RTL, and every compute result is compared \textbf{bit-exactly} against a NumPy integer reference model generated from the trained PyTorch weights (\texttt{film\_final.pth}, 690{,}177 parameters, 0.3015 mAP@0.5 on COCO-Tasks).
+
+\subsection{Quantisation Methodology and Accuracy}
+
+The FiLM model is quantised symmetrically to INT8: per-tensor activation scales, per-output-channel weight scales, INT32 biases, and TFLite-style $M_0$/shift fixed-point requantisation. Activation scales are calibrated on \textbf{real MobileCLIP crop embeddings} extracted from test images via YOLOv8n. Ranking agreement of the INT8 integer pipeline against the FP32 PyTorch model across all 14 COCO-Tasks with 16 real detected objects:
+
+\begin{itemize}
+  \item \textbf{Top-1 agreement: 13/14 tasks}
+  \item \textbf{Mean rank correlation: 0.992}
+\end{itemize}
+
+% ============================================================
 \section{Deliverable 6a: Block Diagram of the Design}
-The architecture features a Custom INT8 Systolic GEMM Array mapped to the Programmable Logic (PL). To circumvent external DDR4 throttling, the array is directly connected to 31.5 Mb of internal Block RAM via an AXI4-Lite controller interface. This enables parallel memory-fetches feeding the INT8 matrix multiplications each clock cycle. 
-\textit{(An exported PDF/PNG from the Vivado 'fastvit\_accelerator\_bd' block design satisfies the visual diagram)}.
+% ============================================================
 
-\section{Deliverable 6b: Simulation Setup Block Diagram}
-The verification pipeline comprises three blocks:
-1. \textbf{PyTorch Exporter}: Generates INT8 MobileCLIP self-attention inputs ($Q, K, V$ stimulus) and extracts their mathematically perfect 'golden' vectors.
-2. \textbf{Verilog Testbench (`tb\_fastvit`)}: A cycle-accurate simulation initializing the block RAM arrays with the PyTorch `.hex` values and pushing vectors down the AXI simulation buses into the RTL.
-3. \textbf{Result Verifier}: A synthesized hardware monitor validating output matrices point-by-point.
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{screenshot_block_diagram.png}
+  \caption{System-level architecture: shared INT8 MAC datapath serving the FiLM reasoning engine (mode 1) and the legacy element-wise engine (mode 0), integrated with the VEGA SoC via AXI4.}
+  \label{fig:block_diagram}
+\end{figure}
 
+\begin{itemize}
+  \item \textbf{AXI4 Slave} (base \texttt{0x20060000}) --- decodes CPU register reads/writes.
+  \item \textbf{Register File} --- control/status, mode select, FiLM configuration (task\_id, num\_objects), 64-bit DDR3 addresses, and a read-only RESULT register. DONE is sticky.
+  \item \textbf{Controller FSM} --- sequencer; in FiLM mode skips READ\_MEMORY (the engine performs its own per-object DMA) and completes on \texttt{film\_done}.
+  \item \textbf{FiLM Engine} --- master FSM chaining: task-embedding BRAM lookup $\to$ $\gamma/\beta$ generator MLPs $\to$ per object \{512-B DMA fetch, $\gamma x + \beta$ modulation, scorer MLP\} $\to$ bitonic ranking $\to$ 8-word result burst.
+  \item \textbf{16$\times$16 MAC Array} --- 16 output lanes $\times$ 16-element INT8 dot product per cycle into INT32 accumulators (256 MACs/cycle, 12.8 GMAC/s at 50 MHz).
+  \item \textbf{Requantiser} --- $q = \mathrm{sat8}(\mathrm{relu?}((acc + bias)\cdot M_0 + 2^{shift-1}) \ggg shift)$, shared by all layers and the modulator; bit-exact vs.\ the Python export.
+  \item \textbf{Bitonic Sorter} --- Batcher network, one compare-exchange layer per cycle; full descending sort of 16 \{logit, index\} pairs in \textbf{10 cycles}.
+  \item \textbf{Weight ROM / Embedding BRAM} --- 690 KB of tiled INT8 weights (all 7 linear layers) and 7 KB of pre-computed task text embeddings on chip; no text encoder at inference.
+  \item \textbf{DMA Read/Write Engines, AXI4 Master} --- burst DMA with ready/valid backpressure (retained from the verified baseline; the write path is reused unmodified by the FiLM engine).
+  \item \textbf{Compute Engine (mode 0)} --- original 8-wide INT8 element-wise multiply, kept as a regression-tested legacy mode.
+\end{itemize}
+
+\FloatBarrier
+\subsection{Register Map}
+
+\begin{table}[htbp]
+\centering
+\begin{tabular}{@{}llccl@{}}
+\toprule
+Offset & Name & Bits & Access & Description \\
+\midrule
+0x00 & CTRL/STATUS & [0] & R/W & START \\
+     &             & [1] & RO  & BUSY \\
+     &             & [2] & RO  & DONE (sticky) \\
+0x04 & MODE        & [1:0] & R/W & 0 = element-wise, 1 = FiLM \\
+0x08 & FILM\_CFG   & [3:0] & R/W & task\_id (0..13) \\
+     &             & [12:8] & R/W & num\_objects (1..16) \\
+0x10 & IN\_A\_ADDR\_LSB & [31:0] & R/W & Input A / object-embedding base (lower) \\
+0x14 & IN\_A\_ADDR\_MSB & [31:0] & R/W & Input A address (upper) \\
+0x1C & IN\_B\_ADDR\_LSB & [31:0] & R/W & Input B address (lower, mode 0) \\
+0x20 & IN\_B\_ADDR\_MSB & [31:0] & R/W & Input B address (upper) \\
+0x28 & OUT\_ADDR\_LSB   & [31:0] & R/W & Output address (lower) \\
+0x2C & OUT\_ADDR\_MSB   & [31:0] & R/W & Output address (upper) \\
+0x30 & RESULT & [7:0] & RO & Best object index (FiLM) \\
+     &        & [15:8] & RO & Best logit, INT8 (FiLM) \\
+\bottomrule
+\end{tabular}
+\caption{Memory-mapped register file at base \texttt{0x20060000}.}
+\end{table}
+
+\subsection{FiLM Mode DDR3 Output Burst}
+
+\begin{table}[htbp]
+\centering
+\begin{tabular}{@{}cl@{}}
+\toprule
+Word & Content \\
+\midrule
+0--1 & 16 INT8 logits (object $i$ at byte $i$; absent objects $-128$) \\
+2    & Full ranking: nibble $s$ = object index of rank $s$ \\
+3    & [7:0] best index, [15:8] best logit \\
+4--7 & Reserved (zero) \\
+\bottomrule
+\end{tabular}
+\caption{8$\times$64-bit result burst written to OUT\_ADDR in FiLM mode.}
+\end{table}
+
+\subsection{AXI4 Interface Parameters}
+
+\begin{table}[htbp]
+\centering
+\begin{tabular}{@{}lcl@{}}
+\toprule
+Parameter & Value & Description \\
+\midrule
+AXI\_ADDR\_WIDTH & 64 & Full 64-bit address space (RV64GC) \\
+AXI\_DATA\_WIDTH & 64 & 64-bit data bus (8 INT8 elements/beat) \\
+AXI\_ID\_WIDTH   & 12 & Transaction ID width \\
+BURST\_LEN       & 8  & 8-beat INCR bursts (64 bytes/burst) \\
+\bottomrule
+\end{tabular}
+\caption{AXI4 parameters matching the VEGA SoC interconnect.}
+\end{table}
+
+% ============================================================
+\section{Deliverable 6b: Simulation Setup}
+% ============================================================
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{screenshot_sim_setup.png}
+  \caption{Testbench: SystemVerilog CPU BFM (AXI4 slave side), 32 KB behavioural DDR3 model (AXI4 master side), golden data from the bit-exact NumPy INT8 reference model.}
+  \label{fig:sim_setup}
+\end{figure}
+
+The testbench pre-loads DDR3 with \textbf{16 real MobileCLIP crop embeddings} (8 KB, extracted from test images by YOLOv8n + MobileCLIP-S1 and quantised with the calibrated scale). The FiLM weight ROM (690 KB), requantisation-parameter ROM and 14-task embedding BRAM are initialised from hex emitted by \texttt{export\_film\_hw.py}, which also computes the expected output words with the same integer arithmetic contract as the RTL. Five SVA assertions check AXI4 VALID-stability and WLAST protocol rules throughout; a 3 ms watchdog bounds the run.
+
+% ============================================================
 \section{Deliverable 6c: Summary of RTL}
-Synthesized out-of-context on the Kintex-7 via complete automated TCL builds, the custom MobileCLIP INT8 MAC Array exhibits an exceptionally efficient footprint:
-\begin{itemize}
-    \item \textbf{LUTs:} 375 (0.37\% Utilization)
-    \item \textbf{Registers:} 4414 (2.18\% Utilization)
-    \item \textbf{BRAM:} 2 Tiles (0.62\% Utilization)
-    \item \textbf{DSPs:} Currently inferring LUT math; future iterations will force DSP48 pragmas for higher $F_{max}$.
-\end{itemize}
+% ============================================================
 
+\begin{table}[htbp]
+\centering
+\begin{tabular}{@{}lp{10cm}@{}}
+\toprule
+Module & Function \\
+\midrule
+\texttt{accelerator\_top}   & Top-level integration; read-port muxing between modes \\
+\texttt{axi\_slave}         & AXI4 slave, independent AW/W/B and AR/R FSMs \\
+\texttt{register\_file}     & MMIO registers incl.\ MODE, FILM\_CFG, RESULT; sticky DONE \\
+\texttt{controller\_fsm}    & Pipeline sequencer; FiLM mode skips READ\_MEMORY \\
+\texttt{dma\_read\_engine}  & Dual-buffer burst reader (mode 0) \\
+\texttt{compute\_engine}    & 8-wide INT8 element-wise multiply w/ saturation (mode 0) \\
+\texttt{film\_engine}       & FiLM master FSM: 7 linear layers, modulation, ranking, emission \\
+\texttt{film\_mac\_array}   & 16 lanes $\times$ 16 INT8 MACs/cycle, INT32 accumulators \\
+\texttt{film\_requant}      & Per-channel bias + $M_0$/shift requantiser + ReLU + sat8 \\
+\texttt{bitonic\_sorter16}  & 16-entry descending sort in 10 cycles \\
+\texttt{film\_dma\_fetch}   & 8-burst (512 B) object-embedding fetcher \\
+\texttt{dma\_write\_engine} & Burst-buffered writer with AXI backpressure (both modes) \\
+\texttt{axi\_master}        & AXI4 master, independent read/write burst FSMs \\
+\bottomrule
+\end{tabular}
+\caption{13 synthesizable RTL modules. The standalone FastViT GEMM demo (\texttt{vivado\_film/hdl/fastvit\_mac\_wrapper.v}) reuses \texttt{film\_mac\_array} and \texttt{film\_requant} unchanged.}
+\end{table}
+
+The datapath arithmetic contract (symmetric INT8, per-channel weight scales, INT32 bias at scale $s_{in} s_w$, requantisation $(acc \cdot M_0 + 2^{shift-1}) \ggg shift$ with $M_0 \in [2^{30}, 2^{31})$) is defined once in \texttt{export\_film\_hw.py} and implemented once in \texttt{film\_requant.v}; the $\beta$-term alignment constant $B_0$ and the combined modulation shift are generated offline and included via \texttt{film\_params.vh}, so Python and RTL cannot drift apart silently.
+
+% ============================================================
 \section{Deliverable 6d: Simulation Results}
-Executing the \texttt{make sim} Makefile target invokes Vivado `xsim`. Output logs confirm the FastViT MAC layer triggers a 15~ns pipeline delay at 100~MHz. Precision comparisons trigger zero errors, yielding a [PASS] validation against standard software INT8 matrices.
+% ============================================================
 
+\textbf{Simulator:} Xilinx Vivado xsim 2024.2, Windows 11. All four tests run back-to-back without reset.
+
+\begin{table}[htbp]
+\centering
+\begin{tabular}{@{}clll@{}}
+\toprule
+Test & Scenario & Result & Latency (measured) \\
+\midrule
+1 & Element-wise multiply (mode 0) & PASS & 62 cycles \\
+2 & Negative saturation $-128 \times 2$ & PASS & 62 cycles \\
+3 & Positive saturation $127 \times 127$ & PASS & 62 cycles \\
+4 & \textbf{Full FiLM inference}, task 10, 16 real objects & \textbf{PASS} & \textbf{36{,}078 cycles = 721.6 $\mu$s} \\
+\bottomrule
+\end{tabular}
+\caption{accelerator\_tb.sv test suite. Test 4 output is compared word-for-word against the NumPy integer golden model.}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{screenshot_waveform_overview.png}
+  \caption{Full simulation waveform: register configuration, FiLM engine phases (generator MLPs, per-object fetch/modulate/score), bitonic sort, result burst, DONE.}
+\end{figure}
+
+\subsection{Test 4 Detail --- Bit-Exact FiLM Pipeline}
+
+\begin{lstlisting}
+word[0] 0xdb06e5a4c9c3bc0a  OK   (logits, objects 0-7)
+word[1] 0x0bbcbbeafffac6e3  OK   (logits, objects 8-15)
+word[2] 0x4de1293785cab60f  OK   (bitonic ranking, nibble per rank)
+word[3] 0x0000000000000b0f  OK   (best = object 15, logit +11)
+word[4..7] all zero          OK
+RESULT reg: best object index 15, logit 11  OK
+*** ALL TESTS PASSED ***
+\end{lstlisting}
+
+The winning object (index 15, logit $+11$) is the same object the FP32 PyTorch pipeline selects for the ``serve wine'' task on these detections.
+
+\subsection{Standalone FastViT GEMM (Real Pretrained Weights)}
+
+The $512\times512$ INT8 GEMM over the genuine MobileCLIP-S1 stage-3 attention-projection weights produced \textbf{all 512 outputs bit-exact} versus the NumPy golden model, in \textbf{1{,}666 cycles} (33.3 $\mu$s) for 262{,}144 MACs = \textbf{157 sustained MACs/cycle} including vector load and requantisation overhead.
+
+% ============================================================
 \section{Deliverable 6e: Current Status}
-Deliverables finalized: 
+% ============================================================
+
+\subsection{Completed and Verified (xsim, bit-exact)}
 \begin{itemize}
-    \item RTL components migrated from FiLM to FastViT acceleration targets.
-    \item Xilinx Tcl environments and Makefiles robustly verified.
-    \item Next steps entail mapping integration hooks inside PYNQ so the ARM PS Python environment can queue memory DMA transfers to the newly verified AXI interface.
+  \item Full FiLM reasoning pipeline in hardware (mode 1), end to end: embedding BRAM lookup, generator MLPs, per-object DMA + modulation + scorer, bitonic ranking, DDR3 write-back, RESULT readback
+  \item Shared 256-MAC/cycle INT8 datapath with per-channel requantisation
+  \item Standalone GEMM engine on a real MobileCLIP FastViT layer
+  \item INT8 quantisation flow calibrated on real crop embeddings: 13/14 top-1 agreement, 0.992 mean rank correlation vs FP32
+  \item Legacy element-wise engine regression (mode 0) and AXI4 protocol assertions
+  \item Out-of-context synthesis for Kintex-7 (Section 7)
 \end{itemize}
 
+\subsection{Corrections to the Previous Drop}
+The earlier \texttt{vivado\_film/hdl} contents contained a placeholder systolic module (constant output, mocked latency) and a testbench whose ``golden'' data was a slice of the input. Both have been replaced with real, bit-exact compute, and the export flow now emits the biases and quantisation scales the earlier weight export omitted.
+
+\subsection{Remaining Work (Stage 3)}
+\begin{itemize}
+  \item Integration with the physical VEGA SoC AXI interconnect and board bring-up
+  \item YOLOv8n backbone acceleration path (feature projection) per the Stage 1 proposal
+  \item Pipelined multi-frame operation; interrupt output instead of polling
+  \item On-hardware power measurement
+\end{itemize}
+
+% ============================================================
 \section{Deliverable 6f: Acceleration Achieved}
-Our baseline AMD multi-threaded CPU logged MobileCLIP processing at 620~ms per frame ($1.5$ FPS) heavily penalized by cache misses. Offloading the self-attention pointwise convolutions to the INT8 MAC array with parallel on-chip dual-port BRAM removes the memory-bound barrier entirely. Based on the RTL's $15~ns$ processing capability per grid, we reliably project an end-to-end throughput of $9$--$15$ FPS, which is a $6\times$ to $10\times$ aggregate acceleration over our original FP32 CPU metrics, satisfying real-time edge constraints.
+% ============================================================
+
+\subsection{Measured Hardware Performance}
+
+\begin{table}[htbp]
+\centering
+\begin{tabular}{@{}ll@{}}
+\toprule
+Metric & Value \\
+\midrule
+FiLM inference, 16 objects, incl.\ all DMA & \textbf{36{,}078 cycles = 721.6 $\mu$s @ 50 MHz} \\
+Throughput & ${\sim}1{,}386$ task-conditioned inferences/s \\
+INT8 MACs per inference & 3{,}155{,}968 \\
+Sustained MAC rate & ${\sim}87$ MACs/cycle (peak 256) \\
+Bitonic sort of 16 candidates & 10 cycles \\
+FastViT $512{\times}512$ GEMM & 1{,}666 cycles, 157 MACs/cycle \\
+Element-wise engine (mode 0) & 62 cycles / 64 INT8 products \\
+\bottomrule
+\end{tabular}
+\caption{Measured xsim results at the 50 MHz VEGA SoC clock.}
+\end{table}
+
+\subsection{Software Baseline (AS1061 RISC-V @ 50 MHz, Analytical)}
+
+The FiLM inference executes ${\sim}3.16$ M INT8 MACs plus requantisation. On a scalar RV64GC in-order core at 50 MHz, assuming an optimistic 4 cycles per multiply-accumulate (load, multiply, accumulate, address update --- no SIMD): ${\approx}12.6$ M cycles ${\approx}$ \textbf{252 ms} per 16-object inference. Even at a theoretical 1 cycle/MAC floor: ${\approx}63$ ms.
+
+\subsection{Speedup Summary}
+
+\begin{table}[htbp]
+\centering
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Baseline assumption & CPU time & HW time (measured) & Speedup \\
+\midrule
+4 cycles/MAC (realistic scalar) & ${\sim}252$ ms & 0.72 ms & \textbf{${\sim}350\times$} \\
+1 cycle/MAC (theoretical floor) & ${\sim}63$ ms  & 0.72 ms & ${\sim}87\times$ \\
+\bottomrule
+\end{tabular}
+\caption{FiLM reasoning speedup. CPU baselines are analytical estimates pending on-board characterisation; the hardware latency is measured in simulation.}
+\end{table}
+
+The on-chip text-embedding cache additionally removes the MobileCLIP text encoder from the inference path entirely, and CPU involvement is reduced to ${\sim}6$ register writes plus a status poll per frame.
+
+\subsection{Synthesis Results (Out-of-Context, Kintex-7)}
+
+Out-of-context synthesis with Vivado 2024.2 at the 50 MHz VEGA clock. The Genesys-2's xc7k325t device files are not installed locally, so synthesis targets the xc7k160tffg676-2 (identical LUT6/DSP48E1/BRAM36 fabric); percentages for the larger Genesys-2 device are shown alongside.
+
+\begin{table}[htbp]
+\centering
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Resource & Used & \% of xc7k160t & \% of xc7k325t (Genesys-2) \\
+\midrule
+Slice LUTs      & 25{,}935 & 25.6\% & 12.7\% \\
+Slice Registers & 4{,}756  & 2.3\%  & 1.2\%  \\
+Block RAM tiles & 244.5    & 75.2\% & 55.0\% \\
+DSP48E1         & 5        & 0.8\%  & 0.6\%  \\
+\bottomrule
+\end{tabular}
+\caption{Post-synthesis utilization. BRAM is dominated by the 690 KB on-chip weight ROM; the INT8 MAC array maps to LUT fabric, leaving essentially all DSP slices free for the Stage-3 YOLO backbone accelerator.}
+\end{table}
+
+\begin{itemize}
+  \item \textbf{Timing:} WNS $= +1.482$ ns at the 20 ns (50 MHz) constraint --- timing met, $F_{max} \approx 54$ MHz.
+  \item \textbf{Power (vectorless estimate):} 0.597 W total on-chip (0.471 W dynamic, 0.126 W static) --- comfortably within the sub-5 W target from the Stage 1 proposal.
+\end{itemize}
+
+% ============================================================
+\section{References}
+% ============================================================
+
+\begin{enumerate}
+  \item J. Sawatzky, Y. Souri, C. Grund, and J. Gall, ``What Object Should I Use? --- Task Driven Object Detection,'' in \textit{Proc. IEEE/CVF CVPR}, 2019.
+  \item P. Vasu, H. Pouransari, F. Faghri, R. Vemulapalli, and O. Tuzel, ``MobileCLIP: Fast Image-Text Models through Multi-Modal Reinforced Training,'' in \textit{Proc. IEEE/CVF CVPR}, 2024.
+  \item E. Perez, F. Strub, H. de Vries, V. Dumoulin, and A. Courville, ``FiLM: Visual Reasoning with a General Conditioning Layer,'' in \textit{Proc. AAAI}, 2018.
+  \item G. Jocher, A. Chaurasia, and J. Qiu, ``Ultralytics YOLOv8,'' v8.0, 2023.
+  \item B. Jacob et al., ``Quantization and Training of Neural Networks for Efficient Integer-Arithmetic-Only Inference,'' in \textit{Proc. IEEE/CVF CVPR}, 2018.
+  \item K. Batcher, ``Sorting Networks and Their Applications,'' in \textit{Proc. AFIPS Spring Joint Computer Conf.}, 1968.
+\end{enumerate}
 
 \end{document}
