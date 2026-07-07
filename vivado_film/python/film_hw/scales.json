@@ -1,0 +1,72 @@
+{
+  "scales": {
+    "text": 0.004424086236578273,
+    "x": 0.00391241532611096,
+    "g1": 0.05976058554461622,
+    "gamma": 0.47137054683655266,
+    "b1": 7.874015748031496e-07,
+    "beta": 0.005016979739421935,
+    "mod": 0.05648440638865073,
+    "h1": 0.303838865024837,
+    "h2": 1.0155757393423968,
+    "logit": 0.19545495040773406
+  },
+  "B0": 178285,
+  "BSHIFT": 16,
+  "M0_MOD": 1121834194,
+  "SHIFT_MOD": 51,
+  "layer_table": {
+    "g1": {
+      "w_off": 0,
+      "rq_off": 0,
+      "out_tiles": 16,
+      "in_tiles": 32,
+      "relu": 1
+    },
+    "g2": {
+      "w_off": 512,
+      "rq_off": 16,
+      "out_tiles": 32,
+      "in_tiles": 16,
+      "relu": 0
+    },
+    "b1": {
+      "w_off": 1024,
+      "rq_off": 48,
+      "out_tiles": 16,
+      "in_tiles": 32,
+      "relu": 1
+    },
+    "b2": {
+      "w_off": 1536,
+      "rq_off": 64,
+      "out_tiles": 32,
+      "in_tiles": 16,
+      "relu": 0
+    },
+    "s1": {
+      "w_off": 2048,
+      "rq_off": 96,
+      "out_tiles": 16,
+      "in_tiles": 32,
+      "relu": 1
+    },
+    "s2": {
+      "w_off": 2560,
+      "rq_off": 112,
+      "out_tiles": 8,
+      "in_tiles": 16,
+      "relu": 1
+    },
+    "s3": {
+      "w_off": 2688,
+      "rq_off": 120,
+      "out_tiles": 1,
+      "in_tiles": 8,
+      "relu": 0
+    }
+  },
+  "tb_task_id": 9,
+  "tb_best_idx": 15,
+  "tb_best_logit": 11
+}
