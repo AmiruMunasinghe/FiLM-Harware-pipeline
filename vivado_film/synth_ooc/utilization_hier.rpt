@@ -1,0 +1,42 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2024 Advanced Micro Devices, Inc. All Rights Reserved.
+---------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2024.2 (win64) Build 5239630 Fri Nov 08 22:35:27 MST 2024
+| Date         : Tue Jul  7 09:13:04 2026
+| Host         : DESKTOP-EHVHFAO running 64-bit major release  (build 9200)
+| Command      : report_utilization -hierarchical -file synth_ooc/utilization_hier.rpt
+| Design       : accelerator_top
+| Device       : xc7k160tffg676-2
+| Speed File   : -2
+| Design State : Synthesized
+---------------------------------------------------------------------------------------------------------------------------------------------
+
+Utilization Design Information
+
+Table of Contents
+-----------------
+1. Utilization by Hierarchy
+
+1. Utilization by Hierarchy
+---------------------------
+
++---------------------+------------------+------------+------------+---------+------+------+--------+--------+------------+
+|       Instance      |      Module      | Total LUTs | Logic LUTs | LUTRAMs | SRLs |  FFs | RAMB36 | RAMB18 | DSP Blocks |
++---------------------+------------------+------------+------------+---------+------+------+--------+--------+------------+
+| accelerator_top     |            (top) |      25935 |      25935 |       0 |    0 | 4756 |    244 |      1 |          5 |
+|   (accelerator_top) |            (top) |          0 |          0 |       0 |    0 |    0 |      0 |      0 |          0 |
+|   u_axi_master      |       axi_master |         28 |         28 |       0 |    0 |  280 |      0 |      0 |          0 |
+|   u_axi_slave       |        axi_slave |         27 |         27 |       0 |    0 |  141 |      0 |      0 |          0 |
+|   u_compute         |   compute_engine |          5 |          5 |       0 |    0 |   70 |      0 |      0 |          0 |
+|   u_controller_fsm  |   controller_fsm |          9 |          9 |       0 |    0 |    6 |      0 |      0 |          0 |
+|   u_dma_read        |  dma_read_engine |        894 |        894 |       0 |    0 | 1240 |      0 |      0 |          0 |
+|   u_dma_write       | dma_write_engine |        148 |        148 |       0 |    0 |  591 |      0 |      0 |          0 |
+|   u_film            |      film_engine |      24418 |      24418 |       0 |    0 | 1938 |    244 |      1 |          5 |
+|     (u_film)        |      film_engine |        758 |        758 |       0 |    0 | 1156 |    244 |      1 |          1 |
+|     u_mac           |   film_mac_array |      21792 |      21792 |       0 |    0 |  512 |      0 |      0 |          0 |
+|     u_rq            |     film_requant |        767 |        767 |       0 |    0 |    0 |      0 |      0 |          4 |
+|     u_sort          | bitonic_sorter16 |       1101 |       1101 |       0 |    0 |  270 |      0 |      0 |          0 |
+|   u_film_fetch      |   film_dma_fetch |         68 |         68 |       0 |    0 |  135 |      0 |      0 |          0 |
+|   u_register_file   |    register_file |        338 |        338 |       0 |    0 |  355 |      0 |      0 |          0 |
++---------------------+------------------+------------+------------+---------+------+------+--------+--------+------------+
+
+

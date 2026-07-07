@@ -3,12 +3,12 @@
 
 set project_name "fastvit_hardware"
 set project_dir "./vivado_project"
-set part "xc7k325tffg900-2"
+set part "xc7k160tffg676-2"
 
 # 1. Create Project and Set Board
 create_project $project_name $project_dir -part $part -force
-# Use Genesys-2 board definition if installed, otherwise relies on the xc7k325t part
-catch {set_property board_part digilentinc.com:genesys2:part0:1.1 [current_project]}
+# Board definition skipped - using xc7k160tffg676-2 (Genesys-2 FFG900 parts not installed)
+# catch {set_property board_part digilentinc.com:genesys2:part0:1.1 [current_project]}
 
 # 2. Add HDL Sources
 add_files ./hdl/fastvit_mac_wrapper.v

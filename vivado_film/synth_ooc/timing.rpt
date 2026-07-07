@@ -1,0 +1,442 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2024 Advanced Micro Devices, Inc. All Rights Reserved.
+---------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2024.2 (win64) Build 5239630 Fri Nov 08 22:35:27 MST 2024
+| Date         : Tue Jul  7 09:13:22 2026
+| Host         : DESKTOP-EHVHFAO running 64-bit major release  (build 9200)
+| Command      : report_timing_summary -file synth_ooc/timing.rpt
+| Design       : accelerator_top
+| Device       : 7k160t-ffg676
+| Speed File   : -2  PRODUCTION 1.12 2017-02-17
+| Design State : Synthesized
+---------------------------------------------------------------------------------------------------------------------------------------------
+
+Timing Summary Report
+
+------------------------------------------------------------------------------------------------
+| Timer Settings
+| --------------
+------------------------------------------------------------------------------------------------
+
+  Enable Multi Corner Analysis               :  Yes
+  Enable Pessimism Removal                   :  Yes
+  Pessimism Removal Resolution               :  Nearest Common Node
+  Enable Input Delay Default Clock           :  No
+  Enable Preset / Clear Arcs                 :  No
+  Disable Flight Delays                      :  No
+  Ignore I/O Paths                           :  No
+  Timing Early Launch at Borrowing Latches   :  No
+  Borrow Time for Max Delay Exceptions       :  Yes
+  Merge Timing Exceptions                    :  Yes
+  Inter-SLR Compensation                     :  Conservative
+
+  Corner  Analyze    Analyze    
+  Name    Max Paths  Min Paths  
+  ------  ---------  ---------  
+  Slow    Yes        Yes        
+  Fast    Yes        Yes        
+
+
+------------------------------------------------------------------------------------------------
+| Report Methodology
+| ------------------
+------------------------------------------------------------------------------------------------
+
+No report available as report_methodology has not been run prior. Run report_methodology on the current design for the summary of methodology violations.
+
+
+
+check_timing report
+
+Table of Contents
+-----------------
+1. checking no_clock (0)
+2. checking constant_clock (0)
+3. checking pulse_width_clock (0)
+4. checking unconstrained_internal_endpoints (0)
+5. checking no_input_delay (144)
+6. checking no_output_delay (266)
+7. checking multiple_clock (0)
+8. checking generated_clocks (0)
+9. checking loops (0)
+10. checking partial_input_delay (0)
+11. checking partial_output_delay (0)
+12. checking latch_loops (0)
+
+1. checking no_clock (0)
+------------------------
+ There are 0 register/latch pins with no clock.
+
+
+2. checking constant_clock (0)
+------------------------------
+ There are 0 register/latch pins with constant_clock.
+
+
+3. checking pulse_width_clock (0)
+---------------------------------
+ There are 0 register/latch pins which need pulse_width check
+
+
+4. checking unconstrained_internal_endpoints (0)
+------------------------------------------------
+ There are 0 pins that are not constrained for maximum delay.
+
+ There are 0 pins that are not constrained for maximum delay due to constant clock.
+
+
+5. checking no_input_delay (144)
+--------------------------------
+ There are 144 input ports with no input delay specified. (HIGH)
+
+ There are 0 input ports with no input delay but user has a false path constraint.
+
+
+6. checking no_output_delay (266)
+---------------------------------
+ There are 266 ports with no output delay specified. (HIGH)
+
+ There are 0 ports with no output delay but user has a false path constraint
+
+ There are 0 ports with no output delay but with a timing clock defined on it or propagating through it
+
+
+7. checking multiple_clock (0)
+------------------------------
+ There are 0 register/latch pins with multiple clocks.
+
+
+8. checking generated_clocks (0)
+--------------------------------
+ There are 0 generated clocks that are not connected to a clock source.
+
+
+9. checking loops (0)
+---------------------
+ There are 0 combinational loops in the design.
+
+
+10. checking partial_input_delay (0)
+------------------------------------
+ There are 0 input ports with partial input delay specified.
+
+
+11. checking partial_output_delay (0)
+-------------------------------------
+ There are 0 ports with partial output delay specified.
+
+
+12. checking latch_loops (0)
+----------------------------
+ There are 0 combinational latch loops in the design through latch input
+
+
+
+------------------------------------------------------------------------------------------------
+| Design Timing Summary
+| ---------------------
+------------------------------------------------------------------------------------------------
+
+    WNS(ns)      TNS(ns)  TNS Failing Endpoints  TNS Total Endpoints      WHS(ns)      THS(ns)  THS Failing Endpoints  THS Total Endpoints     WPWS(ns)     TPWS(ns)  TPWS Failing Endpoints  TPWS Total Endpoints  
+    -------      -------  ---------------------  -------------------      -------      -------  ---------------------  -------------------     --------     --------  ----------------------  --------------------  
+      1.482        0.000                      0                12939        0.137        0.000                      0                12939        9.650        0.000                       0                  5018  
+
+
+All user specified timing constraints are met.
+
+
+------------------------------------------------------------------------------------------------
+| Clock Summary
+| -------------
+------------------------------------------------------------------------------------------------
+
+Clock  Waveform(ns)       Period(ns)      Frequency(MHz)
+-----  ------------       ----------      --------------
+clk    {0.000 10.000}     20.000          50.000          
+
+
+------------------------------------------------------------------------------------------------
+| Intra Clock Table
+| -----------------
+------------------------------------------------------------------------------------------------
+
+Clock             WNS(ns)      TNS(ns)  TNS Failing Endpoints  TNS Total Endpoints      WHS(ns)      THS(ns)  THS Failing Endpoints  THS Total Endpoints     WPWS(ns)     TPWS(ns)  TPWS Failing Endpoints  TPWS Total Endpoints  
+-----             -------      -------  ---------------------  -------------------      -------      -------  ---------------------  -------------------     --------     --------  ----------------------  --------------------  
+clk                 1.482        0.000                      0                12939        0.137        0.000                      0                12939        9.650        0.000                       0                  5018  
+
+
+------------------------------------------------------------------------------------------------
+| Inter Clock Table
+| -----------------
+------------------------------------------------------------------------------------------------
+
+From Clock    To Clock          WNS(ns)      TNS(ns)  TNS Failing Endpoints  TNS Total Endpoints      WHS(ns)      THS(ns)  THS Failing Endpoints  THS Total Endpoints  
+----------    --------          -------      -------  ---------------------  -------------------      -------      -------  ---------------------  -------------------  
+
+
+------------------------------------------------------------------------------------------------
+| Other Path Groups Table
+| -----------------------
+------------------------------------------------------------------------------------------------
+
+Path Group    From Clock    To Clock          WNS(ns)      TNS(ns)  TNS Failing Endpoints  TNS Total Endpoints      WHS(ns)      THS(ns)  THS Failing Endpoints  THS Total Endpoints  
+----------    ----------    --------          -------      -------  ---------------------  -------------------      -------      -------  ---------------------  -------------------  
+
+
+------------------------------------------------------------------------------------------------
+| Timing Details
+| --------------
+------------------------------------------------------------------------------------------------
+
+
+---------------------------------------------------------------------------------------------------
+From Clock:  clk
+  To Clock:  clk
+
+Setup :            0  Failing Endpoints,  Worst Slack        1.482ns,  Total Violation        0.000ns
+Hold  :            0  Failing Endpoints,  Worst Slack        0.137ns,  Total Violation        0.000ns
+PW    :            0  Failing Endpoints,  Worst Slack        9.650ns,  Total Violation        0.000ns
+---------------------------------------------------------------------------------------------------
+
+
+Max Delay Paths
+--------------------------------------------------------------------------------------
+Slack (MET) :             1.482ns  (required time - arrival time)
+  Source:                 u_film/mg_reg[58]/C
+                            (rising edge-triggered cell FDCE clocked by clk  {rise@0.000ns fall@10.000ns period=20.000ns})
+  Destination:            u_film/logits_reg[0][1]/D
+                            (rising edge-triggered cell FDCE clocked by clk  {rise@0.000ns fall@10.000ns period=20.000ns})
+  Path Group:             clk
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            20.000ns  (clk rise@20.000ns - clk rise@0.000ns)
+  Data Path Delay:        18.499ns  (logic 10.116ns (54.685%)  route 8.383ns (45.315%))
+  Logic Levels:           48  (CARRY4=30 DSP48E1=3 LUT2=3 LUT3=3 LUT5=2 LUT6=5 MUXF7=1 MUXF8=1)
+  Clock Path Skew:        -0.027ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    0.510ns = ( 20.510 - 20.000 ) 
+    Source Clock Delay      (SCD):    0.537ns
+    Clock Pessimism Removal (CPR):    0.000ns
+  Clock Uncertainty:      0.035ns  ((TSJ^2 + TIJ^2)^1/2 + DJ) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Total Input Jitter      (TIJ):    0.000ns
+    Discrete Jitter          (DJ):    0.000ns
+    Phase Error              (PE):    0.000ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk rise edge)        0.000     0.000 r  
+                                                      0.000     0.000 r  clk (IN)
+                         net (fo=5017, unset)         0.537     0.537    u_film/clk
+                         FDCE                                         r  u_film/mg_reg[58]/C
+  -------------------------------------------------------------------    -------------------
+                         FDCE (Prop_fdce_C_Q)         0.233     0.770 r  u_film/mg_reg[58]/Q
+                         net (fo=1, unplaced)         0.527     1.297    u_film/data7[2]
+                         LUT6 (Prop_lut6_I0_O)        0.123     1.420 r  u_film/mod_acc_i_239/O
+                         net (fo=1, unplaced)         0.000     1.420    u_film/mod_acc_i_239_n_0
+                         MUXF7 (Prop_muxf7_I1_O)      0.117     1.537 r  u_film/mod_acc_i_176/O
+                         net (fo=1, unplaced)         0.000     1.537    u_film/mod_acc_i_176_n_0
+                         MUXF8 (Prop_muxf8_I0_O)      0.046     1.583 r  u_film/mod_acc_i_115/O
+                         net (fo=12, unplaced)        0.399     1.982    u_film/mod_acc_i_115_n_0
+                         LUT2 (Prop_lut2_I0_O)        0.133     2.115 f  u_film/mod_acc_i_207/O
+                         net (fo=3, unplaced)         0.425     2.540    u_film/mod_acc_i_207_n_0
+                         LUT3 (Prop_lut3_I0_O)        0.043     2.583 r  u_film/mod_acc_i_153/O
+                         net (fo=1, unplaced)         0.497     3.080    u_film/mod_acc_i_153_n_0
+                         CARRY4 (Prop_carry4_DI[1]_CO[3])
+                                                      0.253     3.333 r  u_film/mod_acc_i_99/CO[3]
+                         net (fo=1, unplaced)         0.000     3.333    u_film/mod_acc_i_99_n_0
+                         CARRY4 (Prop_carry4_CI_O[0])
+                                                      0.114     3.447 r  u_film/mod_acc_i_97/O[0]
+                         net (fo=3, unplaced)         0.209     3.656    u_film/mod_acc_i_97_n_7
+                         LUT3 (Prop_lut3_I2_O)        0.123     3.779 r  u_film/mod_acc_i_38/O
+                         net (fo=1, unplaced)         0.497     4.276    u_film/mod_acc_i_38_n_0
+                         CARRY4 (Prop_carry4_DI[1]_CO[3])
+                                                      0.253     4.529 r  u_film/mod_acc_i_10/CO[3]
+                         net (fo=1, unplaced)         0.000     4.529    u_film/mod_acc_i_10_n_0
+                         CARRY4 (Prop_carry4_CI_O[1])
+                                                      0.173     4.702 r  u_film/mod_acc_i_9/O[1]
+                         net (fo=1, unplaced)         0.466     5.168    u_film/C[29]
+                         DSP48E1 (Prop_dsp48e1_C[29]_P[1])
+                                                      1.371     6.539 r  u_film/mod_acc/P[1]
+                         net (fo=2, unplaced)         0.466     7.004    u_film/u_mac/P[1]
+                         LUT5 (Prop_lut5_I0_O)        0.043     7.047 r  u_film/u_mac/product__1_i_31/O
+                         net (fo=1, unplaced)         0.497     7.544    u_film/u_mac/rq_acc[1]
+                         CARRY4 (Prop_carry4_DI[1]_CO[3])
+                                                      0.253     7.797 r  u_film/u_mac/product__1_i_4/CO[3]
+                         net (fo=1, unplaced)         0.007     7.804    u_film/u_mac/product__1_i_4_n_0
+                         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.054     7.858 r  u_film/u_mac/product__1_i_3/CO[3]
+                         net (fo=1, unplaced)         0.000     7.858    u_film/u_mac/product__1_i_3_n_0
+                         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.054     7.912 r  u_film/u_mac/product__1_i_2/CO[3]
+                         net (fo=1, unplaced)         0.000     7.912    u_film/u_mac/product__1_i_2_n_0
+                         CARRY4 (Prop_carry4_CI_O[1])
+                                                      0.173     8.085 r  u_film/u_mac/product__1_i_1/O[1]
+                         net (fo=1, unplaced)         0.466     8.551    u_film/u_rq/a_sum[13]
+                         DSP48E1 (Prop_dsp48e1_A[13]_PCOUT[47])
+                                                      2.959    11.510 r  u_film/u_rq/product__1/PCOUT[47]
+                         net (fo=1, unplaced)         0.050    11.560    u_film/u_rq/product__1_n_106
+                         DSP48E1 (Prop_dsp48e1_PCIN[47]_P[0])
+                                                      1.077    12.637 r  u_film/u_rq/product__2/P[0]
+                         net (fo=2, unplaced)         0.466    13.103    u_film/u_rq/product__2_n_105
+                         LUT2 (Prop_lut2_I0_O)        0.043    13.146 r  u_film/u_rq/logits[0][7]_i_296/O
+                         net (fo=1, unplaced)         0.000    13.146    u_film/u_rq/logits[0][7]_i_296_n_0
+                         CARRY4 (Prop_carry4_S[1]_CO[3])
+                                                      0.256    13.402 r  u_film/u_rq/logits_reg[0][7]_i_186/CO[3]
+                         net (fo=1, unplaced)         0.007    13.409    u_film/u_rq/logits_reg[0][7]_i_186_n_0
+                         CARRY4 (Prop_carry4_CI_O[2])
+                                                      0.120    13.529 r  u_film/u_rq/logits_reg[0][7]_i_157/O[2]
+                         net (fo=2, unplaced)         0.753    14.282    u_film/u_rq/product__3[22]
+                         LUT5 (Prop_lut5_I0_O)        0.127    14.409 r  u_film/u_rq/logits[0][7]_i_159/O
+                         net (fo=1, unplaced)         0.000    14.409    u_film/u_rq/logits[0][7]_i_159_n_0
+                         CARRY4 (Prop_carry4_S[2]_CO[3])
+                                                      0.183    14.592 r  u_film/u_rq/logits_reg[0][7]_i_89/CO[3]
+                         net (fo=1, unplaced)         0.000    14.592    u_film/u_rq/logits_reg[0][7]_i_89_n_0
+                         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.054    14.646 r  u_film/u_rq/logits_reg[0][7]_i_100/CO[3]
+                         net (fo=1, unplaced)         0.000    14.646    u_film/u_rq/logits_reg[0][7]_i_100_n_0
+                         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.054    14.700 r  u_film/u_rq/logits_reg[0][7]_i_90/CO[3]
+                         net (fo=1, unplaced)         0.000    14.700    u_film/u_rq/logits_reg[0][7]_i_90_n_0
+                         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.054    14.754 r  u_film/u_rq/logits_reg[0][7]_i_93/CO[3]
+                         net (fo=1, unplaced)         0.000    14.754    u_film/u_rq/logits_reg[0][7]_i_93_n_0
+                         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.054    14.808 r  u_film/u_rq/logits_reg[0][7]_i_85/CO[3]
+                         net (fo=1, unplaced)         0.000    14.808    u_film/u_rq/logits_reg[0][7]_i_85_n_0
+                         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.054    14.862 r  u_film/u_rq/logits_reg[0][7]_i_101/CO[3]
+                         net (fo=1, unplaced)         0.000    14.862    u_film/u_rq/logits_reg[0][7]_i_101_n_0
+                         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.054    14.916 r  u_film/u_rq/logits_reg[0][7]_i_91/CO[3]
+                         net (fo=1, unplaced)         0.000    14.916    u_film/u_rq/logits_reg[0][7]_i_91_n_0
+                         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.054    14.970 r  u_film/u_rq/logits_reg[0][7]_i_94/CO[3]
+                         net (fo=1, unplaced)         0.000    14.970    u_film/u_rq/logits_reg[0][7]_i_94_n_0
+                         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.054    15.024 r  u_film/u_rq/logits_reg[0][7]_i_87/CO[3]
+                         net (fo=1, unplaced)         0.000    15.024    u_film/u_rq/logits_reg[0][7]_i_87_n_0
+                         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.054    15.078 r  u_film/u_rq/logits_reg[0][7]_i_99/CO[3]
+                         net (fo=1, unplaced)         0.000    15.078    u_film/u_rq/logits_reg[0][7]_i_99_n_0
+                         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.054    15.132 r  u_film/u_rq/logits_reg[0][7]_i_59/CO[3]
+                         net (fo=1, unplaced)         0.000    15.132    u_film/u_rq/logits_reg[0][7]_i_59_n_0
+                         CARRY4 (Prop_carry4_CI_O[2])
+                                                      0.120    15.252 f  u_film/u_rq/logits_reg[0][7]_i_24/O[2]
+                         net (fo=183, unplaced)       0.385    15.637    u_film/u_rq/rounded[66]
+                         LUT6 (Prop_lut6_I0_O)        0.127    15.764 f  u_film/u_rq/logits[0][7]_i_489/O
+                         net (fo=4, unplaced)         0.431    16.195    u_film/u_rq/logits[0][7]_i_489_n_0
+                         LUT6 (Prop_lut6_I0_O)        0.043    16.238 f  u_film/u_rq/logits[0][7]_i_492/O
+                         net (fo=2, unplaced)         0.253    16.491    u_film/u_rq/logits[0][7]_i_492_n_0
+                         LUT3 (Prop_lut3_I0_O)        0.043    16.534 f  u_film/u_rq/logits[0][7]_i_474/O
+                         net (fo=8, unplaced)         0.445    16.979    u_film/u_rq/logits[0][7]_i_474_n_0
+                         LUT6 (Prop_lut6_I0_O)        0.043    17.022 r  u_film/u_rq/logits[0][7]_i_434/O
+                         net (fo=1, unplaced)         0.497    17.519    u_film/u_rq/logits[0][7]_i_434_n_0
+                         CARRY4 (Prop_carry4_DI[1]_CO[3])
+                                                      0.253    17.772 r  u_film/u_rq/logits_reg[0][7]_i_386/CO[3]
+                         net (fo=1, unplaced)         0.007    17.779    u_film/u_rq/logits_reg[0][7]_i_386_n_0
+                         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.054    17.833 r  u_film/u_rq/logits_reg[0][7]_i_344/CO[3]
+                         net (fo=1, unplaced)         0.000    17.833    u_film/u_rq/logits_reg[0][7]_i_344_n_0
+                         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.054    17.887 r  u_film/u_rq/logits_reg[0][7]_i_310/CO[3]
+                         net (fo=1, unplaced)         0.000    17.887    u_film/u_rq/logits_reg[0][7]_i_310_n_0
+                         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.054    17.941 r  u_film/u_rq/logits_reg[0][7]_i_223/CO[3]
+                         net (fo=1, unplaced)         0.000    17.941    u_film/u_rq/logits_reg[0][7]_i_223_n_0
+                         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.054    17.995 r  u_film/u_rq/logits_reg[0][7]_i_115/CO[3]
+                         net (fo=1, unplaced)         0.000    17.995    u_film/u_rq/logits_reg[0][7]_i_115_n_0
+                         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.054    18.049 r  u_film/u_rq/logits_reg[0][7]_i_61/CO[3]
+                         net (fo=1, unplaced)         0.000    18.049    u_film/u_rq/logits_reg[0][7]_i_61_n_0
+                         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.054    18.103 r  u_film/u_rq/logits_reg[0][7]_i_25/CO[3]
+                         net (fo=1, unplaced)         0.000    18.103    u_film/u_rq/logits_reg[0][7]_i_25_n_0
+                         CARRY4 (Prop_carry4_CI_CO[2])
+                                                      0.124    18.227 f  u_film/u_rq/logits_reg[0][7]_i_11/CO[2]
+                         net (fo=8, unplaced)         0.308    18.535    u_film/u_rq/q2
+                         LUT6 (Prop_lut6_I2_O)        0.128    18.663 r  u_film/u_rq/logits[0][1]_i_2/O
+                         net (fo=17, unplaced)        0.326    18.989    u_film/u_rq/rq_out[1]
+                         LUT2 (Prop_lut2_I1_O)        0.047    19.036 r  u_film/u_rq/logits[0][1]_i_1/O
+                         net (fo=16, unplaced)        0.000    19.036    u_film/u_rq_n_6
+                         FDCE                                         r  u_film/logits_reg[0][1]/D
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk rise edge)       20.000    20.000 r  
+                                                      0.000    20.000 r  clk (IN)
+                         net (fo=5017, unset)         0.510    20.510    u_film/clk
+                         FDCE                                         r  u_film/logits_reg[0][1]/C
+                         clock pessimism              0.000    20.510    
+                         clock uncertainty           -0.035    20.475    
+                         FDCE (Setup_fdce_C_D)        0.043    20.518    u_film/logits_reg[0][1]
+  -------------------------------------------------------------------
+                         required time                         20.518    
+                         arrival time                         -19.036    
+  -------------------------------------------------------------------
+                         slack                                  1.482    
+
+
+
+
+
+Min Delay Paths
+--------------------------------------------------------------------------------------
+Slack (MET) :             0.137ns  (arrival time - required time)
+  Source:                 u_film/u_mac/g_lane[0].acc_reg[12]/C
+                            (rising edge-triggered cell FDRE clocked by clk  {rise@0.000ns fall@10.000ns period=20.000ns})
+  Destination:            u_film/u_mac/g_lane[0].acc_reg[13]/D
+                            (rising edge-triggered cell FDRE clocked by clk  {rise@0.000ns fall@10.000ns period=20.000ns})
+  Path Group:             clk
+  Path Type:              Hold (Min at Fast Process Corner)
+  Requirement:            0.000ns  (clk rise@0.000ns - clk rise@0.000ns)
+  Data Path Delay:        0.243ns  (logic 0.180ns (74.080%)  route 0.063ns (25.920%))
+  Logic Levels:           1  (CARRY4=1)
+  Clock Path Skew:        0.014ns (DCD - SCD - CPR)
+    Destination Clock Delay (DCD):    0.280ns
+    Source Clock Delay      (SCD):    0.266ns
+    Clock Pessimism Removal (CPR):    -0.000ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk rise edge)        0.000     0.000 r  
+                                                      0.000     0.000 r  clk (IN)
+                         net (fo=5017, unset)         0.266     0.266    u_film/u_mac/clk
+                         FDRE                                         r  u_film/u_mac/g_lane[0].acc_reg[12]/C
+  -------------------------------------------------------------------    -------------------
+                         FDRE (Prop_fdre_C_Q)         0.118     0.384 r  u_film/u_mac/g_lane[0].acc_reg[12]/Q
+                         net (fo=3, unplaced)         0.063     0.447    u_film/u_mac/g_lane[0].acc[12]
+                         CARRY4 (Prop_carry4_DI[0]_O[1])
+                                                      0.062     0.509 r  u_film/u_mac/g_lane[0].acc0_inferred__0/i__carry__2/O[1]
+                         net (fo=1, unplaced)         0.000     0.509    u_film/u_mac/g_lane[0].acc0[13]
+                         FDRE                                         r  u_film/u_mac/g_lane[0].acc_reg[13]/D
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk rise edge)        0.000     0.000 r  
+                                                      0.000     0.000 r  clk (IN)
+                         net (fo=5017, unset)         0.280     0.280    u_film/u_mac/clk
+                         FDRE                                         r  u_film/u_mac/g_lane[0].acc_reg[13]/C
+                         clock pessimism              0.000     0.280    
+                         FDRE (Hold_fdre_C_D)         0.092     0.372    u_film/u_mac/g_lane[0].acc_reg[13]
+  -------------------------------------------------------------------
+                         required time                         -0.372    
+                         arrival time                           0.509    
+  -------------------------------------------------------------------
+                         slack                                  0.137    
+
+
+
+
+
+Pulse Width Checks
+--------------------------------------------------------------------------------------
+Clock Name:         clk
+Waveform(ns):       { 0.000 10.000 }
+Period(ns):         20.000
+Sources:            { clk }
+
+Check Type        Corner  Lib Pin             Reference Pin  Required(ns)  Actual(ns)  Slack(ns)  Location  Pin
+Min Period        n/a     RAMB36E1/CLKARDCLK  n/a            2.095         20.000      17.905               u_film/act_ram_reg_0/CLKARDCLK
+Low Pulse Width   Slow    FDPE/C              n/a            0.350         10.000      9.650                u_axi_master/FSM_onehot_rd_state_reg[0]/C
+High Pulse Width  Slow    FDPE/C              n/a            0.350         10.000      9.650                u_axi_master/FSM_onehot_rd_state_reg[0]/C
+
+
+
