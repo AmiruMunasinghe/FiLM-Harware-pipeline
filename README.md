@@ -9,8 +9,8 @@ Developed for the **DVCon India 2026 Hardware Design Contest**.
 ## Features
 
 - **VEGA SoC Compatible** — 64-bit AXI4 interfaces, 12-bit AXI IDs, 50 MHz operation
-- **AXI4 Slave** — CPU-accessible register file for configuration and status (base `0x20060000`)
-- **AXI4 Master** — DMA engine for DDR3 burst reads/writes (base `0x80000000`)
+- **AXI4 Slave** — CPU-accessible register file for configuration and status (base `0x20040000`, per the official VEGA SoC address map)
+- **AXI4 Master** — DMA engine for burst reads/writes to the SoC-internal 128 KB RAM (`0x0002_0000`–`0x0003_FFFF`; DDR3 is not used)
 - **INT8 Compute Engine** — 8 parallel INT8 multiply-accumulate units with saturation
 - **Controller FSM** — 6-state pipeline: IDLE → WAIT → READ → PROCESS → WRITE → DONE
 - **Modular Design** — 7 synthesizable Verilog modules
@@ -85,32 +85,40 @@ AS1061 CPU ──AXI4 Slave──> Register File ──> Controller FSM
 
 ## Register Map
 
-Base address: `0x20060000`
+Base address: `0x20040000` (official VEGA SoC accelerator slot, `0x2004_0000`–`0x2004_FFFF`).
+The control-bit layout matches the official DVCon example accelerator so firmware
+can poll `(status & 0x2)` for completion.
 
-| Offset | Register              | Description                                 |
-|--------|-----------------------|---------------------------------------------|
-| 0x00   | Control/Status        | [0]=Start(W), [1]=Busy(R), [2]=Done(R)      |
-| 0x04   | Reserved              | —                                           |
-| 0x08   | Reserved              | —                                           |
-| 0x0C   | Reserved              | —                                           |
-| 0x10   | Input A Address LSB   | DDR3 source address for input A (lower 32b) |
-| 0x14   | Input A Address MSB   | DDR3 source address for input A (upper 32b) |
-| 0x18   | Reserved              | —                                           |
-| 0x1C   | Input B Address LSB   | DDR3 source address for input B (lower 32b) |
-| 0x20   | Input B Address MSB   | DDR3 source address for input B (upper 32b) |
-| 0x24   | Reserved              | —                                           |
-| 0x28   | Output Address LSB    | DDR3 destination address (lower 32b)        |
-| 0x2C   | Output Address MSB    | DDR3 destination address (upper 32b)        |
-| 0x30   | Reserved              | —                                           |
+| Offset | Register              | Description                                  |
+|--------|-----------------------|----------------------------------------------|
+| 0x00   | Control/Status        | [0]=Start(W, auto-clear), [1]=Done(R, sticky), [2]=Busy(R) |
+| 0x04   | Reserved              | —                                            |
+| 0x08   | Reserved              | —                                            |
+| 0x0C   | Reserved              | —                                            |
+| 0x10   | Input A Address LSB   | RAM source address for input A (lower 32b)   |
+| 0x14   | Input A Address MSB   | RAM source address for input A (upper 32b)   |
+| 0x18   | Reserved              | —                                            |
+| 0x1C   | Input B Address LSB   | RAM source address for input B (lower 32b)   |
+| 0x20   | Input B Address MSB   | RAM source address for input B (upper 32b)   |
+| 0x24   | Reserved              | —                                            |
+| 0x28   | Output Address LSB    | RAM destination address (lower 32b)          |
+| 0x2C   | Output Address MSB    | RAM destination address (upper 32b)          |
+| 0x30   | Reserved              | —                                            |
 
 ---
 
 ## Memory Map
 
-| Address Range               | Device                      |
-|-----------------------------|-----------------------------|
-| `0x20060000` – `0x20060030` | Accelerator registers       |
-| `0x80000000` – `0xFFFFFFFF` | DDR3 memory (data buffers)  |
+Data buffers live in the SoC-internal 128 KB RAM; the DDR3 controller is not used
+(constraint: DDR3 RAM unavailable on the evaluation setup).
+
+| Address Range               | Device                                  |
+|-----------------------------|-----------------------------------------|
+| `0x20040000` – `0x20040030` | Accelerator registers (AXI4 slave)      |
+| `0x00020000` – `0x0003FFFF` | Internal 128 KB RAM (data buffers)      |
+| `0x00020000`                | Input A buffer (64 B)                   |
+| `0x00022000`                | Input B buffer (64 B)                   |
+| `0x00024000`                | Output C buffer (64 B)                  |
 
 ---
 
@@ -158,9 +166,10 @@ make -f Makefile.questa clean      # Remove build artifacts
 ```
 
 ### Console Output
-The testbench prints timestamped AXI transactions and a summary:
+The testbench prints timestamped AXI transactions and a summary. Actual measured result
+from Vivado xsim 2025.2 (see `docs/simulation_evidence/simulation.log` for the full log):
 ```
-  Total latency   : ~1400 ns (~70 clock cycles @ 50 MHz)
+  Total latency   : 1240 ns (62 clock cycles @ 50 MHz)
   AXI Slave       : PASS
   AXI Master DMA  : PASS
   Compute Engine  : PASS

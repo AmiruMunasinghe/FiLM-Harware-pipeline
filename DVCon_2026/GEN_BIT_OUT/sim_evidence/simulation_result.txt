@@ -1,0 +1,28 @@
+DVCon 2026 - VEGA SoC Custom Accelerator: Simulation Evidence
+==============================================================
+Tool      : Vivado XSim 2025.2 (behavioral, full-SoC test_bench)
+Flow      : RUN/run.sh -> Option 1 (Vivado Simulation) -> TCL/DVCon_SIM.tcl
+Design    : DVCon_SoC_SRC/ACCELERATOR_IP  (custom INT8 element-wise multiply)
+Memory    : SoC internal RAM only (buffers at 0x20000/0x22000/0x24000); DDR3 unused
+
+Accelerator status register (0x20040000) over simulation time:
+  t=100 us : ctrl_reg = 0x00000000   (idle / processing)
+  t=200 us : ctrl_reg = 0x00000002   (DONE latched, bit[1]=1)
+
+Firmware UART transcript (115740 baud, decoded from uart_out.vcd):
+  S>
+  C0:8060402
+  C15:7f7e7c7a
+  PASS
+
+Result verification (firmware golden model, signed INT8 x INT8, saturating):
+  Word  0: A=0x04030201 * B=0x02020202 -> C=0x08060402   (2,4,6,8)          OK
+  Word 15: A=0x403F3E3D * B=0x02020202 -> C=0x7f7e7c7a   (127,124,126,122)  OK
+           byte 64 * 2 = 128 -> saturates to 127 (0x7f)                     OK
+
+End-to-end path exercised:
+  CPU boot from ROM -> AXI4 slave register writes @0x20040000 -> START
+  -> accelerator AXI4 master burst-reads A,B from internal RAM
+  -> INT8 MAC array (element-wise, saturating)
+  -> AXI4 master burst-writes C to internal RAM @0x24000
+  -> DONE (sticky bit[1]) -> CPU polls, reads back, verifies -> "PASS"

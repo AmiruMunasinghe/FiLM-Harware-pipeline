@@ -5,7 +5,7 @@
 The MobileCLIP FastViT accelerator exposes two AXI4 interfaces to integrate with the VEGA SoC (AS1061 RISC-V RV64GC processor):
 
 1. **AXI4 Slave** — CPU-facing configuration and status interface
-2. **AXI4 Master** — DMA engine for DDR3 burst transfers
+2. **AXI4 Master** — DMA engine for burst transfers to the SoC-internal 128 KB RAM (DDR3 is not used)
 
 Both interfaces operate at 50 MHz with 64-bit data buses, 64-bit address buses, and 12-bit AXI IDs.
 
@@ -17,30 +17,30 @@ Both interfaces operate at 50 MHz with 64-bit data buses, 64-bit address buses, 
 The CPU uses this interface to configure the accelerator, trigger execution, and poll completion status.
 
 ### Memory Map
-Base address: `0x20060000`
+Base address: `0x20040000` (official VEGA SoC accelerator slot `0x2004_0000`–`0x2004_FFFF`)
 
 | Offset | Register              | Access | Description                           |
 |--------|-----------------------|--------|---------------------------------------|
-| 0x00   | Control/Status        | R/W    | [0]=Start, [1]=Busy(RO), [2]=Done(RO)|
+| 0x00   | Control/Status        | R/W    | [0]=Start, [1]=Done(RO, sticky), [2]=Busy(RO)|
 | 0x04   | Reserved              | R/W    | Reserved for future use               |
 | 0x08   | Reserved              | R/W    | Reserved for future use               |
 | 0x0C   | Reserved              | R/W    | Reserved for future use               |
-| 0x10   | Input A Address LSB   | R/W    | Lower 32 bits of input A DDR3 address |
-| 0x14   | Input A Address MSB   | R/W    | Upper 32 bits of input A DDR3 address |
+| 0x10   | Input A Address LSB   | R/W    | Lower 32 bits of input A RAM address |
+| 0x14   | Input A Address MSB   | R/W    | Upper 32 bits of input A RAM address |
 | 0x18   | Reserved              | R/W    | Reserved for future use               |
-| 0x1C   | Input B Address LSB   | R/W    | Lower 32 bits of input B DDR3 address |
-| 0x20   | Input B Address MSB   | R/W    | Upper 32 bits of input B DDR3 address |
+| 0x1C   | Input B Address LSB   | R/W    | Lower 32 bits of input B RAM address |
+| 0x20   | Input B Address MSB   | R/W    | Upper 32 bits of input B RAM address |
 | 0x24   | Reserved              | R/W    | Reserved for future use               |
-| 0x28   | Output Address LSB    | R/W    | Lower 32 bits of output DDR3 address  |
-| 0x2C   | Output Address MSB    | R/W    | Upper 32 bits of output DDR3 address  |
+| 0x28   | Output Address LSB    | R/W    | Lower 32 bits of output RAM address  |
+| 0x2C   | Output Address MSB    | R/W    | Upper 32 bits of output RAM address  |
 | 0x30   | Reserved              | R/W    | Reserved for future use               |
 
 ### Control Register (0x00) Bit Fields
 | Bit | Name  | Type | Description                              |
 |-----|-------|------|------------------------------------------|
 | 0   | START | R/W  | Write 1 to begin. Auto-clears when busy. |
-| 1   | BUSY  | RO   | 1 while accelerator is processing.       |
-| 2   | DONE  | RO   | 1 when processing is complete.           |
+| 1   | DONE  | RO   | Sticky; set on completion, cleared by the next START. Firmware polls `(status & 0x2)`. |
+| 2   | BUSY  | RO   | 1 while accelerator is processing.       |
 | 31:3| —     | RO   | Reserved, read as zero.                  |
 
 ### Write Transaction Flow
@@ -102,10 +102,10 @@ CPU                          AXI Slave
 ## AXI4 Master Interface
 
 ### Purpose
-The DMA engines use this interface to perform burst reads from and writes to DDR3 memory.
+The DMA engines use this interface to perform burst reads from and writes to the SoC-internal 128 KB RAM.
 
 ### Memory Map
-DDR3 base address: `0x80000000`
+Data buffer region: internal RAM `0x00020000`–`0x0003FFFF` (Input A @ 0x20000, Input B @ 0x22000, Output C @ 0x24000)
 
 ### Burst Configuration
 | Parameter     | Value   | Description                        |
@@ -115,9 +115,9 @@ DDR3 base address: `0x80000000`
 | Beat Size     | 8 bytes | 64-bit data width (AWSIZE=011)     |
 | Total/burst   | 64 B    | Per burst transfer size            |
 
-### Read Burst Flow (DMA Read from DDR3)
+### Read Burst Flow (DMA Read from RAM)
 ```
-Accelerator                  DDR3 Controller
+Accelerator                  Internal RAM (AXI4)
  |--- ARADDR + ARLEN=7 --->|
  |<-- ARREADY -------------|
  |<-- RDATA[0] + RVALID ---|  beat 0
@@ -129,9 +129,9 @@ Accelerator                  DDR3 Controller
  |--- RREADY ------------->|
 ```
 
-### Write Burst Flow (DMA Write to DDR3)
+### Write Burst Flow (DMA Write to RAM)
 ```
-Accelerator                  DDR3 Controller
+Accelerator                  Internal RAM (AXI4)
  |--- AWADDR + AWLEN=7 --->|
  |<-- AWREADY -------------|
  |--- WDATA[0] + WVALID -->|  beat 0
@@ -187,12 +187,12 @@ Accelerator                  DDR3 Controller
 3. CPU writes Output address    -> AXI Slave -> Register File (0x28, 0x2C)
 4. CPU writes START=1           -> AXI Slave -> Register File (0x00)
 5. FSM transitions: WAIT_START -> READ_MEMORY
-6. DMA Read Engine              -> AXI Master -> DDR3 burst read (Input A)
-7. DMA Read Engine              -> AXI Master -> DDR3 burst read (Input B)
+6. DMA Read Engine              -> AXI Master -> RAM burst read (Input A)
+7. DMA Read Engine              -> AXI Master -> RAM burst read (Input B)
 8. FSM transitions: READ_MEMORY -> PROCESS
 9. Compute Engine processes data (INT8 element-wise multiply with saturation)
 10. FSM transitions: PROCESS -> WRITE_MEMORY
-11. DMA Write Engine            -> AXI Master -> DDR3 burst write (Output)
+11. DMA Write Engine            -> AXI Master -> RAM burst write (Output)
 12. FSM transitions: WRITE_MEMORY -> DONE
 13. CPU polls Control register  -> AXI Slave -> reads DONE=1
 14. FSM transitions: DONE -> IDLE

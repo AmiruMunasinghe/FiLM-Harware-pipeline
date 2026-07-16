@@ -1,5 +1,19 @@
 `timescale 1ns / 1ps
 
+//=============================================================================
+// AXI4 slave for CPU configuration access.
+// Base address: 0x20040000 — address bits [5:0] select the register offset.
+//
+// Supports the full VEGA SoC AXI4 slave requirements:
+//   - 64-bit data bus with correct byte-lane handling: a narrow (32-bit)
+//     access to an odd word offset (addr[2]=1) uses wdata[63:32]/wstrb[7:4],
+//     and reads always return the full 64-bit register row so the master
+//     samples the addressed lane.
+//   - Bursts of any length (AWLEN/ARLEN): INCR advances the register offset
+//     per beat; FIXED holds it. (WRAP is treated as INCR — the entire
+//     register file fits inside one 64-byte wrap container.)
+//=============================================================================
+
 module axi_slave #(
     parameter AXI_ADDR_WIDTH = 64,
     parameter AXI_DATA_WIDTH = 64,
@@ -47,31 +61,37 @@ module axi_slave #(
     output reg                         s_axi_rvalid,
     input  wire                        s_axi_rready,
 
-    // Register file interface
-    output reg                         reg_wr_en,
-    output reg  [5:0]                  reg_wr_addr,
-    output reg  [31:0]                 reg_wr_data,
-    output reg  [5:0]                  reg_rd_addr,
-    input  wire [31:0]                 reg_rd_data
+    // Register file interface (64-bit row = two 32-bit registers)
+    output reg                         reg_wr_lo,     // write row low  word (offset row*8)
+    output reg                         reg_wr_hi,     // write row high word (offset row*8+4)
+    output reg  [2:0]                  reg_wr_row,
+    output reg  [63:0]                 reg_wr_data,
+    output reg  [2:0]                  reg_rd_row,
+    input  wire [63:0]                 reg_rd_data
 );
 
-    // Base address: 0x20060000 — we use bits [5:0] for register offset
-    // AXI4 slave for CPU configuration access
+    localparam [1:0] WR_IDLE = 2'd0,
+                     WR_DATA = 2'd1,
+                     WR_RESP = 2'd2;
 
-    localparam [1:0] WR_IDLE    = 2'd0,
-                     WR_DATA    = 2'd1,
-                     WR_RESP    = 2'd2;
+    localparam [1:0] RD_IDLE = 2'd0,
+                     RD_LOAD = 2'd1,
+                     RD_DATA = 2'd2;
 
-    localparam [1:0] RD_IDLE    = 2'd0,
-                     RD_DATA    = 2'd1;
+    localparam [1:0] BURST_FIXED = 2'b00;
 
-    reg [1:0]                  wr_state;
-    reg [AXI_ID_WIDTH-1:0]     wr_id;
-    reg [5:0]                  wr_offset;
+    reg [1:0]              wr_state;
+    reg [AXI_ID_WIDTH-1:0] wr_id;
+    reg [5:0]              wr_addr;
+    reg [2:0]              wr_size;
+    reg [1:0]              wr_burst;
 
-    reg [1:0]                  rd_state;
-    reg [AXI_ID_WIDTH-1:0]     rd_id;
-    reg [5:0]                  rd_offset;
+    reg [1:0]              rd_state;
+    reg [AXI_ID_WIDTH-1:0] rd_id;
+    reg [5:0]              rd_addr;
+    reg [7:0]              rd_beats_left;
+    reg [2:0]              rd_size;
+    reg [1:0]              rd_burst;
 
     // Write FSM
     always @(posedge clk or negedge rst_n) begin
@@ -82,13 +102,17 @@ module axi_slave #(
             s_axi_bvalid  <= 1'b0;
             s_axi_bid     <= {AXI_ID_WIDTH{1'b0}};
             s_axi_bresp   <= 2'b00;
-            reg_wr_en     <= 1'b0;
-            reg_wr_addr   <= 6'd0;
-            reg_wr_data   <= 32'd0;
+            reg_wr_lo     <= 1'b0;
+            reg_wr_hi     <= 1'b0;
+            reg_wr_row    <= 3'd0;
+            reg_wr_data   <= 64'd0;
             wr_id         <= {AXI_ID_WIDTH{1'b0}};
-            wr_offset     <= 6'd0;
+            wr_addr       <= 6'd0;
+            wr_size       <= 3'd0;
+            wr_burst      <= 2'b00;
         end else begin
-            reg_wr_en <= 1'b0;
+            reg_wr_lo <= 1'b0;
+            reg_wr_hi <= 1'b0;
 
             case (wr_state)
                 WR_IDLE: begin
@@ -96,7 +120,9 @@ module axi_slave #(
                     s_axi_bvalid  <= 1'b0;
                     if (s_axi_awvalid && s_axi_awready) begin
                         wr_id         <= s_axi_awid;
-                        wr_offset     <= s_axi_awaddr[5:0];
+                        wr_addr       <= s_axi_awaddr[5:0];
+                        wr_size       <= s_axi_awsize;
+                        wr_burst      <= s_axi_awburst;
                         s_axi_awready <= 1'b0;
                         s_axi_wready  <= 1'b1;
                         wr_state      <= WR_DATA;
@@ -105,14 +131,22 @@ module axi_slave #(
 
                 WR_DATA: begin
                     if (s_axi_wvalid && s_axi_wready) begin
-                        reg_wr_en   <= 1'b1;
-                        reg_wr_addr <= wr_offset;
-                        reg_wr_data <= s_axi_wdata[31:0];
-                        s_axi_wready <= 1'b0;
-                        s_axi_bvalid <= 1'b1;
-                        s_axi_bid    <= wr_id;
-                        s_axi_bresp  <= 2'b00; // OKAY
-                        wr_state     <= WR_RESP;
+                        // Byte lanes select which 32-bit half of the row is
+                        // written; a 64-bit beat (wstrb=FF) writes both.
+                        reg_wr_row  <= wr_addr[5:3];
+                        reg_wr_data <= s_axi_wdata;
+                        reg_wr_lo   <= |s_axi_wstrb[3:0];
+                        reg_wr_hi   <= |s_axi_wstrb[7:4];
+
+                        if (s_axi_wlast) begin
+                            s_axi_wready <= 1'b0;
+                            s_axi_bvalid <= 1'b1;
+                            s_axi_bid    <= wr_id;
+                            s_axi_bresp  <= 2'b00; // OKAY
+                            wr_state     <= WR_RESP;
+                        end else if (wr_burst != BURST_FIXED) begin
+                            wr_addr <= wr_addr + (6'd1 << wr_size);
+                        end
                     end
                 end
 
@@ -128,7 +162,8 @@ module axi_slave #(
         end
     end
 
-    // Read FSM
+    // Read FSM: one idle cycle between beats (RD_LOAD) lets the addressed
+    // row propagate through the combinational register-file read port.
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             rd_state      <= RD_IDLE;
@@ -138,9 +173,12 @@ module axi_slave #(
             s_axi_rdata   <= {AXI_DATA_WIDTH{1'b0}};
             s_axi_rresp   <= 2'b00;
             s_axi_rlast   <= 1'b0;
-            reg_rd_addr   <= 6'd0;
+            reg_rd_row    <= 3'd0;
             rd_id         <= {AXI_ID_WIDTH{1'b0}};
-            rd_offset     <= 6'd0;
+            rd_addr       <= 6'd0;
+            rd_beats_left <= 8'd0;
+            rd_size       <= 3'd0;
+            rd_burst      <= 2'b00;
         end else begin
             case (rd_state)
                 RD_IDLE: begin
@@ -148,23 +186,40 @@ module axi_slave #(
                     s_axi_rvalid  <= 1'b0;
                     if (s_axi_arvalid && s_axi_arready) begin
                         rd_id         <= s_axi_arid;
-                        rd_offset     <= s_axi_araddr[5:0];
-                        reg_rd_addr   <= s_axi_araddr[5:0];
+                        rd_addr       <= s_axi_araddr[5:0];
+                        reg_rd_row    <= s_axi_araddr[5:3];
+                        rd_beats_left <= s_axi_arlen;
+                        rd_size       <= s_axi_arsize;
+                        rd_burst      <= s_axi_arburst;
                         s_axi_arready <= 1'b0;
-                        rd_state      <= RD_DATA;
+                        rd_state      <= RD_LOAD;
                     end
                 end
 
-                RD_DATA: begin
+                RD_LOAD: begin
+                    // Register-file read data for reg_rd_row is now stable
                     s_axi_rvalid <= 1'b1;
                     s_axi_rid    <= rd_id;
-                    s_axi_rdata  <= {32'd0, reg_rd_data};
+                    s_axi_rdata  <= reg_rd_data;
                     s_axi_rresp  <= 2'b00; // OKAY
-                    s_axi_rlast  <= 1'b1;
+                    s_axi_rlast  <= (rd_beats_left == 8'd0);
+                    rd_state     <= RD_DATA;
+                end
+
+                RD_DATA: begin
                     if (s_axi_rready && s_axi_rvalid) begin
                         s_axi_rvalid <= 1'b0;
                         s_axi_rlast  <= 1'b0;
-                        rd_state     <= RD_IDLE;
+                        if (rd_beats_left == 8'd0) begin
+                            rd_state <= RD_IDLE;
+                        end else begin
+                            rd_beats_left <= rd_beats_left - 8'd1;
+                            if (rd_burst != BURST_FIXED) begin
+                                rd_addr    <= rd_addr + (6'd1 << rd_size);
+                                reg_rd_row <= (rd_addr + (6'd1 << rd_size)) >> 3;
+                            end
+                            rd_state <= RD_LOAD;
+                        end
                     end
                 end
 

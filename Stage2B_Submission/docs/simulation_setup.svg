@@ -1,0 +1,79 @@
+<svg viewBox="0 0 920 700" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arrow2" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#333333"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="920" height="700" fill="#ffffff"/>
+
+  <text x="460" y="28" text-anchor="middle" font-size="18" font-weight="bold" fill="#111111">
+    Simulation Setup Block Diagram
+  </text>
+  <text x="460" y="48" text-anchor="middle" font-size="12" fill="#555555">
+    accelerator_tb.sv — Vivado xsim 2025.2
+  </text>
+
+  <!-- Outer Testbench box -->
+  <rect x="60" y="70" width="800" height="170" rx="8" fill="#fbfbfb" stroke="#333333" stroke-width="2"/>
+  <text x="90" y="95" font-size="14" font-weight="bold" fill="#111111">Testbench (accelerator_tb.sv)</text>
+
+  <!-- CPU BFM -->
+  <rect x="100" y="115" width="320" height="100" rx="6" fill="#eef4ff" stroke="#1f6feb" stroke-width="2"/>
+  <text x="260" y="140" text-anchor="middle" font-size="13" font-weight="bold" fill="#0b3d91">CPU Bus Functional Model</text>
+  <text x="260" y="160" text-anchor="middle" font-size="10" fill="#0b3d91">cpu_write() / cpu_read() tasks</text>
+  <text x="260" y="178" text-anchor="middle" font-size="10" fill="#0b3d91">Drives AXI4 Slave port</text>
+  <text x="260" y="196" text-anchor="middle" font-size="10" fill="#0b3d91">(register config, start, status poll)</text>
+
+  <!-- DDR3 Memory Model -->
+  <rect x="500" y="115" width="320" height="100" rx="6" fill="#f3e8ff" stroke="#6a1b9a" stroke-width="2"/>
+  <text x="660" y="140" text-anchor="middle" font-size="13" font-weight="bold" fill="#4a148c">DDR3 Memory Model</text>
+  <text x="660" y="160" text-anchor="middle" font-size="10" fill="#4a148c">Behavioral array, pre-loaded vectors</text>
+  <text x="660" y="178" text-anchor="middle" font-size="10" fill="#4a148c">Responds to AXI4 Master port</text>
+  <text x="660" y="196" text-anchor="middle" font-size="10" fill="#4a148c">(burst read / burst write)</text>
+
+  <!-- arrows down into DUT -->
+  <line x1="260" y1="215" x2="350" y2="270" stroke="#1f6feb" stroke-width="2" marker-end="url(#arrow2)"/>
+  <text x="265" y="245" font-size="10" fill="#1f6feb">AXI4 Slave</text>
+
+  <line x1="660" y1="215" x2="570" y2="270" stroke="#6a1b9a" stroke-width="2" marker-end="url(#arrow2)"/>
+  <text x="600" y="245" font-size="10" fill="#6a1b9a">AXI4 Master</text>
+
+  <!-- DUT box -->
+  <rect x="280" y="270" width="360" height="80" rx="6" fill="#fdeef0" stroke="#c2185b" stroke-width="2"/>
+  <text x="460" y="298" text-anchor="middle" font-size="14" font-weight="bold" fill="#880e4f">accelerator_top (DUT)</text>
+  <text x="460" y="318" text-anchor="middle" font-size="10" fill="#880e4f">axi_slave, register_file, controller_fsm,</text>
+  <text x="460" y="334" text-anchor="middle" font-size="10" fill="#880e4f">dma_read_engine, compute_engine, dma_write_engine, axi_master</text>
+
+  <line x1="460" y1="350" x2="460" y2="385" stroke="#333333" stroke-width="2" marker-end="url(#arrow2)"/>
+
+  <!-- Memory Models label box -->
+  <rect x="280" y="385" width="360" height="50" rx="6" fill="#fff3e0" stroke="#e65100" stroke-width="2"/>
+  <text x="460" y="408" text-anchor="middle" font-size="13" font-weight="bold" fill="#bf360c">Memory Models</text>
+  <text x="460" y="425" text-anchor="middle" font-size="10" fill="#bf360c">DDR3 array shared with the bus responder above</text>
+
+  <line x1="460" y1="435" x2="460" y2="470" stroke="#333333" stroke-width="2" marker-end="url(#arrow2)"/>
+
+  <!-- Clock & Reset box -->
+  <rect x="280" y="470" width="360" height="55" rx="6" fill="#e8f0fe" stroke="#1565c0" stroke-width="2"/>
+  <text x="460" y="494" text-anchor="middle" font-size="13" font-weight="bold" fill="#0d47a1">Clock and Reset</text>
+  <text x="460" y="512" text-anchor="middle" font-size="10" fill="#0d47a1">clk: 50 MHz (20 ns period) | rst_n: active-low</text>
+
+  <!-- side connectors from clk/reset to testbench and DUT -->
+  <line x1="280" y1="497" x2="150" y2="497" stroke="#1565c0" stroke-width="1.5" stroke-dasharray="4,3"/>
+  <line x1="150" y1="497" x2="150" y2="150" stroke="#1565c0" stroke-width="1.5" stroke-dasharray="4,3"/>
+  <line x1="150" y1="150" x2="98" y2="150" stroke="#1565c0" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrow2)"/>
+
+  <line x1="640" y1="497" x2="800" y2="497" stroke="#1565c0" stroke-width="1.5" stroke-dasharray="4,3"/>
+  <line x1="800" y1="497" x2="800" y2="310" stroke="#1565c0" stroke-width="1.5" stroke-dasharray="4,3"/>
+  <line x1="800" y1="310" x2="642" y2="310" stroke="#1565c0" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrow2)"/>
+  <text x="700" y="290" font-size="9" fill="#1565c0">clk / rst_n fanout</text>
+
+  <!-- Flow summary box -->
+  <rect x="60" y="555" width="800" height="115" rx="8" fill="#fbfbfb" stroke="#888888" stroke-width="1.5"/>
+  <text x="90" y="578" font-size="12" font-weight="bold" fill="#111111">Verification flow:</text>
+  <text x="90" y="598" font-size="11" fill="#333333">1. CPU BFM writes Input A/B and Output DDR3 addresses, then register addr 0x00 = START</text>
+  <text x="90" y="616" font-size="11" fill="#333333">2. DUT's controller_fsm sequences DMA read -> compute -> DMA write against the DDR3 model</text>
+  <text x="90" y="634" font-size="11" fill="#333333">3. CPU BFM polls status register until DONE=1, then reads back DDR3 output region</text>
+  <text x="90" y="652" font-size="11" fill="#333333">4. Console prints PASS/FAIL per stage plus total latency; $finish or a watchdog timeout ends the run</text>
+</svg>

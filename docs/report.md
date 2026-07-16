@@ -9,6 +9,10 @@
 
 ## 1. Block Diagram of the Design
 
+![Hardware Block Diagram](block_diagram.svg)
+
+*(ASCII fallback, in case the SVG does not render in your viewer)*
+
 ```
                     VEGA SoC (AS1061 RISC-V RV64GC)
                     ================================
@@ -52,6 +56,10 @@ accelerator_top
 ---
 
 ## 2. Simulation Setup Block Diagram
+
+![Simulation Setup Block Diagram](simulation_setup.svg)
+
+*(ASCII fallback, in case the SVG does not render in your viewer)*
 
 ```
 +--------------------------------------------------+

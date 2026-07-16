@@ -100,7 +100,7 @@ module accelerator_tb;
     // =========================================================
     // DUT
     // =========================================================
-    accelerator_top #(
+    accelerator_core #(
         .AXI_ADDR_WIDTH (AXI_ADDR_WIDTH),
         .AXI_DATA_WIDTH (AXI_DATA_WIDTH),
         .AXI_ID_WIDTH   (AXI_ID_WIDTH),
@@ -292,8 +292,16 @@ module accelerator_tb;
         @(posedge clk);
         s_awvalid <= 1'b0;
 
-        s_wdata   <= {32'd0, data};
-        s_wstrb   <= 8'h0F;
+        // AXI narrow-transfer lane rules: a 32-bit beat at addr[2]=1 rides
+        // the upper byte lanes of the 64-bit bus (as the real SoC
+        // interconnect drives it), addr[2]=0 the lower lanes.
+        if (addr[2]) begin
+            s_wdata <= {data, 32'd0};
+            s_wstrb <= 8'hF0;
+        end else begin
+            s_wdata <= {32'd0, data};
+            s_wstrb <= 8'h0F;
+        end
         s_wlast   <= 1'b1;
         s_wvalid  <= 1'b1;
         @(posedge clk);
@@ -332,7 +340,8 @@ module accelerator_tb;
 
         s_rready  <= 1'b1;
         wait(s_rvalid);
-        cpu_rd_result = s_rdata[31:0];
+        // Sample the byte lane addressed by this narrow read
+        cpu_rd_result = addr[2] ? s_rdata[63:32] : s_rdata[31:0];
         @(posedge clk);
         s_rready  <= 1'b0;
 
@@ -389,9 +398,9 @@ module accelerator_tb;
         cpu_write(ACCEL_BASE + 64'h00, 32'h0000_0001); // Set START bit
 
         $display("\n--- Phase 3: Wait for Completion ---");
-        // Poll status register until DONE (bit 2)
+        // Poll status register until DONE (bit 1, official example semantics)
         cpu_rd_result = 0;
-        while (cpu_rd_result[2] == 1'b0) begin
+        while (cpu_rd_result[1] == 1'b0) begin
             repeat (10) @(posedge clk);
             cpu_read(ACCEL_BASE + 64'h00);
         end

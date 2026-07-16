@@ -1,0 +1,35 @@
+DVCon 2026 - Custom Accelerator: Synthesis Notes
+=================================================
+
+Official flow (judges' environment):
+  RUN/run.sh -> Option 2 (FPGA Implementation) -> TCL/DVCon_SYN.tcl
+  Part: xc7k325tffg900-2, top: Top
+  Writes report_utilization_summary.rpt and
+  report_hierarchical_utilization_summary.rpt to GEN_BIT_OUT/.
+
+Local licensing note:
+  Full-SoC synthesis of xc7k325t requires a licensed Vivado edition.
+  The local machine's Vivado has no license for that device
+  ("ERROR [Common 17-345]: A valid license was not found ... device 'xc7k325t'"),
+  so the full-SoC utilization report must be generated in the judges'
+  licensed environment via the official flow above.
+
+Accelerator-only synthesis (performed locally for resource evidence):
+  To verify synthesizability and measure OUR logic cost, the accelerator was
+  synthesized out-of-context on xc7k160tffg676-2 (the largest license-free
+  Kintex-7 in this install; same 7-series fabric as xc7k325t).
+  Result: Synthesis finished with 0 errors, 0 critical warnings.
+
+  Resource         Used    xc7k160t %    xc7k325t % (target, 203800 LUT / 407600 FF)
+  --------         ----    ----------    -----------------------------------------
+  Slice LUTs       1336       1.32%       ~0.66%
+  Slice Registers  2797       1.38%       ~0.69%
+  Block RAM        0          0.00%        0.00%
+  DSPs             0          0.00%        0.00%   (INT8 multiplies map to LUT fabric)
+
+  Report: GEN_BIT_OUT/accelerator_ooc_utilization.rpt
+
+Interpretation:
+  The accelerator adds well under 1% of the target device's LUTs and FFs and
+  uses no BRAM or DSP, leaving the SoC's stated resource envelope essentially
+  unchanged. It is comfortably within limits.

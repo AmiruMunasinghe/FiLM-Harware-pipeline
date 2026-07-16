@@ -1,0 +1,101 @@
+<svg viewBox="0 0 920 760" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#333333"/>
+    </marker>
+    <marker id="arrowBlue" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#1f6feb"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="920" height="760" fill="#ffffff"/>
+
+  <text x="460" y="28" text-anchor="middle" font-size="18" font-weight="bold" fill="#111111">
+    MobileCLIP FastViT Accelerator — Hardware Block Diagram
+  </text>
+  <text x="460" y="48" text-anchor="middle" font-size="12" fill="#555555">
+    VEGA SoC (AS1061 RISC-V RV64GC, 50 MHz, AXI4 64-bit)
+  </text>
+
+  <!-- VEGA CPU -->
+  <rect x="335" y="70" width="250" height="55" rx="6" fill="#eef4ff" stroke="#1f6feb" stroke-width="2"/>
+  <text x="460" y="93" text-anchor="middle" font-size="14" font-weight="bold" fill="#0b3d91">VEGA CPU</text>
+  <text x="460" y="111" text-anchor="middle" font-size="11" fill="#0b3d91">AS1061 — RISC-V RV64GC</text>
+
+  <line x1="460" y1="125" x2="460" y2="160" stroke="#1f6feb" stroke-width="2" marker-end="url(#arrowBlue)"/>
+  <text x="475" y="146" font-size="10" fill="#1f6feb">AXI4 (config)</text>
+
+  <!-- AXI4 Slave -->
+  <rect x="310" y="160" width="300" height="55" rx="6" fill="#fff7e6" stroke="#b8860b" stroke-width="2"/>
+  <text x="460" y="183" text-anchor="middle" font-size="14" font-weight="bold" fill="#7a5c00">AXI4 Slave Interface</text>
+  <text x="460" y="201" text-anchor="middle" font-size="11" fill="#7a5c00">Base 0x20060000</text>
+
+  <line x1="460" y1="215" x2="460" y2="250" stroke="#333333" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Register File -->
+  <rect x="310" y="250" width="300" height="55" rx="6" fill="#f0fff4" stroke="#2e7d32" stroke-width="2"/>
+  <text x="460" y="273" text-anchor="middle" font-size="14" font-weight="bold" fill="#1b5e20">Register File</text>
+  <text x="460" y="291" text-anchor="middle" font-size="11" fill="#1b5e20">Control / Status / Addresses</text>
+
+  <line x1="460" y1="305" x2="460" y2="340" stroke="#333333" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Controller FSM -->
+  <rect x="310" y="340" width="300" height="55" rx="6" fill="#fdeef0" stroke="#c2185b" stroke-width="2"/>
+  <text x="460" y="363" text-anchor="middle" font-size="14" font-weight="bold" fill="#880e4f">Controller FSM</text>
+  <text x="460" y="381" text-anchor="middle" font-size="11" fill="#880e4f">IDLE→WAIT→READ→PROCESS→WRITE→DONE</text>
+
+  <!-- Branch lines to three engines -->
+  <line x1="380" y1="395" x2="180" y2="450" stroke="#333333" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="460" y1="395" x2="460" y2="450" stroke="#333333" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="540" y1="395" x2="740" y2="450" stroke="#333333" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- DMA Read Engine -->
+  <rect x="60" y="450" width="240" height="55" rx="6" fill="#e8f0fe" stroke="#1565c0" stroke-width="2"/>
+  <text x="180" y="473" text-anchor="middle" font-size="13" font-weight="bold" fill="#0d47a1">DMA Read Engine</text>
+  <text x="180" y="491" text-anchor="middle" font-size="10" fill="#0d47a1">Buffers Input A / Input B</text>
+
+  <!-- Compute Engine -->
+  <rect x="340" y="450" width="240" height="55" rx="6" fill="#fff3e0" stroke="#e65100" stroke-width="2"/>
+  <text x="460" y="473" text-anchor="middle" font-size="13" font-weight="bold" fill="#bf360c">Compute Engine</text>
+  <text x="460" y="491" text-anchor="middle" font-size="10" fill="#bf360c">8x INT8 MAC, saturation</text>
+
+  <!-- DMA Write Engine -->
+  <rect x="620" y="450" width="240" height="55" rx="6" fill="#e8f0fe" stroke="#1565c0" stroke-width="2"/>
+  <text x="740" y="473" text-anchor="middle" font-size="13" font-weight="bold" fill="#0d47a1">DMA Write Engine</text>
+  <text x="740" y="491" text-anchor="middle" font-size="10" fill="#0d47a1">Buffers results, bursts out</text>
+
+  <!-- Data path arrows between read -> compute -> write -->
+  <line x1="300" y1="477" x2="338" y2="477" stroke="#e65100" stroke-width="2" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+  <text x="312" y="470" font-size="9" fill="#e65100">data</text>
+  <line x1="582" y1="477" x2="618" y2="477" stroke="#e65100" stroke-width="2" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+  <text x="592" y="470" font-size="9" fill="#e65100">result</text>
+
+  <!-- Down to AXI Master -->
+  <line x1="180" y1="505" x2="380" y2="545" stroke="#333333" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="740" y1="505" x2="540" y2="545" stroke="#333333" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- AXI4 Master -->
+  <rect x="310" y="545" width="300" height="55" rx="6" fill="#fff7e6" stroke="#b8860b" stroke-width="2"/>
+  <text x="460" y="568" text-anchor="middle" font-size="14" font-weight="bold" fill="#7a5c00">AXI4 Master Interface</text>
+  <text x="460" y="586" text-anchor="middle" font-size="11" fill="#7a5c00">INCR burst, 8 beats x 64-bit</text>
+
+  <line x1="460" y1="600" x2="460" y2="635" stroke="#1f6feb" stroke-width="2" marker-end="url(#arrowBlue)"/>
+  <text x="475" y="621" font-size="10" fill="#1f6feb">AXI4 (DMA)</text>
+
+  <!-- DDR3 -->
+  <rect x="335" y="635" width="250" height="55" rx="6" fill="#f3e8ff" stroke="#6a1b9a" stroke-width="2"/>
+  <text x="460" y="658" text-anchor="middle" font-size="14" font-weight="bold" fill="#4a148c">DDR3 Memory</text>
+  <text x="460" y="676" text-anchor="middle" font-size="11" fill="#4a148c">Base 0x80000000</text>
+
+  <!-- Legend -->
+  <rect x="40" y="715" width="14" height="14" fill="#eef4ff" stroke="#1f6feb" stroke-width="1.5"/>
+  <text x="60" y="726" font-size="10" fill="#333333">CPU / AXI4 bus</text>
+  <rect x="190" y="715" width="14" height="14" fill="#f0fff4" stroke="#2e7d32" stroke-width="1.5"/>
+  <text x="210" y="726" font-size="10" fill="#333333">Config / control path</text>
+  <rect x="370" y="715" width="14" height="14" fill="#fff3e0" stroke="#e65100" stroke-width="1.5"/>
+  <text x="390" y="726" font-size="10" fill="#333333">Data path</text>
+  <rect x="500" y="715" width="14" height="14" fill="#fff7e6" stroke="#b8860b" stroke-width="1.5"/>
+  <text x="520" y="726" font-size="10" fill="#333333">AXI4 interfaces</text>
+  <rect x="650" y="715" width="14" height="14" fill="#f3e8ff" stroke="#6a1b9a" stroke-width="1.5"/>
+  <text x="670" y="726" font-size="10" fill="#333333">External memory</text>
+</svg>

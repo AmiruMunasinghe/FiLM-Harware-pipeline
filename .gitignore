@@ -20,6 +20,36 @@ scripts/sim_vivado/
 scripts/sim_questa/
 scripts/compile_log.txt
 
+# DVCon_2026 submission tree: generated Vivado projects and firmware build output
+DVCon_2026/VIVADO_PROJECT/DVCon_PJT_*/
+DVCon_2026/Application/dummy_firmware_accelarator_64_64_matrix_20000/build/
+DVCon_2026/Application/toolchain-bare/
+DVCon_2026/Application/.docker_scripts/docker.tar
+
+# Packaged submission (build artifact, regenerated from the tree)
+*.zip
+
+# xsim working directories
+**/xsim.dir/
+
+# C-DAC proprietary SoC template (confidential IP, per file headers).
+# Delivered to the judges via the packaged submission zip, NOT committed here.
+DVCon_2026/DVCon_SoC_SRC/AS1061_SYSTEM/
+DVCon_2026/DVCon_SoC_SRC/MEMORY_IP/
+DVCon_2026/DVCon_SoC_SRC/TOP/
+DVCon_2026/DVCon_SoC_SRC/TB/
+DVCon_2026/DVCon_SoC_XDC/
+DVCon_2026/TCL/
+DVCon_2026/RUN/
+DVCon_2026/*.pdf
+DVCon_2026/*.png
+DVCon_2026/GEN_BIT_OUT/bootloader_*.coe
+DVCon_2026/GEN_BIT_OUT/*.wcfg
+
+# Nested/separate git repositories (tracked in their own remotes)
+COCO-on-GGNN-vs-FiLM/
+FiLM-Kintex-Demo/
+
 # OS generated files
 .DS_Store
 Thumbs.db
