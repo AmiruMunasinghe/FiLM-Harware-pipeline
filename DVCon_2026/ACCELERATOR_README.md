@@ -11,9 +11,13 @@ This package is the **unmodified official DVCon_2026 project framework** with ex
 
 ```
 cd RUN
+chmod +x run.sh   # needed once after extracting the zip (archive loses the exec bit)
 ./run.sh          # 1) Simulation -> 1) Vivado Simulation   (or 2) QuestaSim)
                   # 2) FPGA Implementation -> 1) Synthesis Only
 ```
+
+The boot ROM image (`RUN/rom_32KB_axi.mif`) is prebuilt from `Application/.../main.c`,
+so simulation works out of the box — no firmware rebuild required.
 
 ---
 
@@ -82,12 +86,15 @@ Bit semantics follow the official example accelerator, so firmware polls `(statu
    (`C[k] = saturate_int8(A[k] * B[k])`, including the 64×2=128→127 saturation case)
    and prints `PASS` (or `FAIL:<n>`) plus first/last result words on the UART.
 
-Rebuild (inside the provided Docker environment, or directly with the shipped
-`Application/toolchain-bare/` on any x86-64 Linux):
+Rebuilding the firmware is **optional** (the compiled `.mif` is already installed in
+`RUN/` and `DVCon_SoC_SRC/MEMORY_IP/rom_32KB_axi/`). To rebuild from source, restore
+`Application/toolchain-bare/` from the original DVCon_2026 distribution — it is omitted
+from this package to keep the archive small — then:
 
 ```
 cd Application && ./sim_app_compile_and_mif.sh
 # MIF output: dummy_firmware_accelarator_64_64_matrix_20000/build/accelarator_test.hex.mif
+# Copy it over RUN/rom_32KB_axi.mif and DVCon_SoC_SRC/MEMORY_IP/rom_32KB_axi/rom_32KB_axi.mif
 ```
 
 ## 5. Simulation Results
