@@ -35,12 +35,16 @@ DVCon_2026/Application/.docker_scripts/docker.tar
 # C-DAC proprietary SoC template (confidential IP, per file headers).
 # Delivered to the judges via the packaged submission zip, NOT committed here.
 DVCon_2026/DVCon_SoC_SRC/AS1061_SYSTEM/
-DVCon_2026/DVCon_SoC_SRC/MEMORY_IP/
+DVCon_2026/DVCon_SoC_SRC/MEMORY_IP/*
+!DVCon_2026/DVCon_SoC_SRC/MEMORY_IP/rom_32KB_axi/
+DVCon_2026/DVCon_SoC_SRC/MEMORY_IP/rom_32KB_axi/*
+!DVCon_2026/DVCon_SoC_SRC/MEMORY_IP/rom_32KB_axi/rom_32KB_axi.mif
 DVCon_2026/DVCon_SoC_SRC/TOP/
 DVCon_2026/DVCon_SoC_SRC/TB/
 DVCon_2026/DVCon_SoC_XDC/
 DVCon_2026/TCL/
-DVCon_2026/RUN/
+DVCon_2026/RUN/*
+!DVCon_2026/RUN/rom_32KB_axi.mif
 DVCon_2026/*.pdf
 DVCon_2026/*.png
 DVCon_2026/GEN_BIT_OUT/bootloader_*.coe

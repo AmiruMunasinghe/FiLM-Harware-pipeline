@@ -5,7 +5,7 @@
 This package is the **unmodified official DVCon_2026 project framework** with exactly two participant-owned parts replaced, as prescribed by the Rapid Guide:
 
 1. `DVCon_SoC_SRC/ACCELERATOR_IP/` — the example accelerator is replaced by our custom RTL (14 Verilog files + 4 generated includes).
-2. `Application/dummy_firmware_accelarator_64_64_matrix_20000/main.c` — the bare-metal test application (plus the generated `include/film_test_vectors.h`).
+2. `Application/dummy_firmware_accelarator_64_64_matrix_20000/main.c` — the bare-metal test application (plus the generated `include/film_test_vectors.h`), rebuilt with the provided Linux toolchain; the resulting `rom_32KB_axi.mif` (2310/4096 ROM rows, FiLM vectors in `.rodata` verified present in the boot image) is installed in `RUN/` and `DVCon_SoC_SRC/MEMORY_IP/rom_32KB_axi/`.
 
 `Top.vhd`, `AS1061_SYSTEM_TOP.v`, the testbench, TCL scripts, constraints, and folder structure are **untouched**. The design is reproduced with the standard flow:
 
@@ -16,12 +16,13 @@ chmod +x run.sh   # needed once after extracting the zip (archive loses the exec
                   # 2) FPGA Implementation -> 1) Synthesis Only
 ```
 
-> **Firmware note:** the updated `main.c` adds the FiLM self-test (TEST 2 below) on
-> top of the element-wise self-test. Rebuilding `rom_32KB_axi.mif` requires the
-> Linux `toolchain-bare/` from the original DVCon_2026 distribution
-> (`cd Application && ./sim_app_compile_and_mif.sh`, then copy the generated
-> `.mif` over `RUN/rom_32KB_axi.mif` and
-> `DVCon_SoC_SRC/MEMORY_IP/rom_32KB_axi/rom_32KB_axi.mif`).
+> **Firmware note:** the prebuilt `RUN/rom_32KB_axi.mif` already contains both
+> self-tests (element-wise + FiLM), so simulation works out of the box. To rebuild
+> from source, restore `Application/toolchain-bare/` from the original DVCon_2026
+> distribution (Linux x86-64), then
+> `cd Application && ./sim_app_compile_and_mif.sh` and copy the generated `.mif`
+> over `RUN/rom_32KB_axi.mif` and
+> `DVCon_SoC_SRC/MEMORY_IP/rom_32KB_axi/rom_32KB_axi.mif`.
 
 ---
 
