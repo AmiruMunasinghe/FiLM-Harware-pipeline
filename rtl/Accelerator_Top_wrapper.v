@@ -6,8 +6,9 @@
 // name and port list match the Accelerator_Top component declaration in
 // DVCon_SoC_SRC/TOP/Top.vhd exactly, so Top.vhd needs no modification.
 //
-// Wraps accelerator_core (INT8 element-wise multiply accelerator):
-//   - AXI4 slave  @ 0x20040000 : control/status + buffer address registers
+// Wraps accelerator_core (FiLM task-conditioned reasoning accelerator with a
+// legacy INT8 element-wise multiply mode):
+//   - AXI4 slave  @ 0x20040000 : control/status, mode/FiLM config, addresses
 //   - AXI4 master              : DMA bursts to SoC internal RAM (0x20000+)
 //
 // Master-side AxPROT/AxCACHE/AxQOS/AxLOCK are not used by the DMA engines

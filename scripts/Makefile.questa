@@ -13,6 +13,11 @@ WORK_LIB  = $(SIM_DIR)/work
 RTL_SRC   = $(RTL_DIR)/register_file.v \
             $(RTL_DIR)/controller_fsm.v \
             $(RTL_DIR)/compute_engine.v \
+            $(RTL_DIR)/film_requant.v \
+            $(RTL_DIR)/film_mac_array.v \
+            $(RTL_DIR)/bitonic_sorter16.v \
+            $(RTL_DIR)/film_dma_fetch.v \
+            $(RTL_DIR)/film_engine.v \
             $(RTL_DIR)/axi_slave.v \
             $(RTL_DIR)/axi_master.v \
             $(RTL_DIR)/dma_read_engine.v \
@@ -27,8 +32,9 @@ all: compile simulate
 
 compile:
 	@mkdir -p $(SIM_DIR)
+	cp -r $(TB_DIR)/film_vectors $(SIM_DIR)/
 	cd $(SIM_DIR) && $(VLIB) work
-	cd $(SIM_DIR) && $(VLOG) -work work $(addprefix ../,$(RTL_SRC) $(TB_SRC))
+	cd $(SIM_DIR) && $(VLOG) -work work +incdir+../$(RTL_DIR) $(addprefix ../,$(RTL_SRC) $(TB_SRC))
 
 simulate: compile
 	cd $(SIM_DIR) && $(VSIM) -c -do "run -all; quit" work.accelerator_tb

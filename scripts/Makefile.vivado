@@ -14,6 +14,11 @@ SNAPSHOT  = accel_tb_snapshot
 RTL_SRC   = $(RTL_DIR)/register_file.v \
             $(RTL_DIR)/controller_fsm.v \
             $(RTL_DIR)/compute_engine.v \
+            $(RTL_DIR)/film_requant.v \
+            $(RTL_DIR)/film_mac_array.v \
+            $(RTL_DIR)/bitonic_sorter16.v \
+            $(RTL_DIR)/film_dma_fetch.v \
+            $(RTL_DIR)/film_engine.v \
             $(RTL_DIR)/axi_slave.v \
             $(RTL_DIR)/axi_master.v \
             $(RTL_DIR)/dma_read_engine.v \
@@ -28,7 +33,8 @@ all: compile simulate
 
 compile:
 	@mkdir -p $(SIM_DIR)
-	cd $(SIM_DIR) && $(XVLOG) --sv $(addprefix ../,$(RTL_SRC) $(TB_SRC))
+	cp -r $(TB_DIR)/film_vectors $(SIM_DIR)/
+	cd $(SIM_DIR) && $(XVLOG) -i ../$(RTL_DIR) --sv $(addprefix ../,$(RTL_SRC) $(TB_SRC))
 	cd $(SIM_DIR) && $(XELAB) accelerator_tb -s $(SNAPSHOT) -timescale 1ns/1ps -debug typical
 
 simulate: compile

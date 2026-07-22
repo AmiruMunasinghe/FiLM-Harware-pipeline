@@ -126,12 +126,40 @@ module accelerator_core #(
     wire [AXI_DATA_WIDTH-1:0] compute_result;
     wire                      compute_result_valid;
 
-    // AXI master <-> DMA read engine
-    wire                        axi_rd_start;
-    wire [AXI_ADDR_WIDTH-1:0]   axi_rd_addr;
+    // FiLM engine
+    wire [1:0]  mode;
+    wire        mode_film = (mode == 2'd1);
+    wire [3:0]  task_id;
+    wire [4:0]  num_objects;
+    wire        film_done;
+    wire [7:0]  film_best_idx;
+    wire [7:0]  film_best_logit;
+    wire [AXI_DATA_WIDTH-1:0] film_result;
+    wire                      film_result_valid;
+
+    // FiLM engine <-> object fetcher
+    wire                      fetch_req;
+    wire [AXI_ADDR_WIDTH-1:0] fetch_addr;
+    wire                      fetch_done;
+    wire [AXI_DATA_WIDTH-1:0] fetch_data;
+    wire                      fetch_valid;
+
+    // Object fetcher -> AXI master read port (muxed with dma_read_engine)
+    wire                      film_axi_rd_start;
+    wire [AXI_ADDR_WIDTH-1:0] film_axi_rd_addr;
+
+    // AXI master <-> DMA read engine (read port is shared: in FiLM mode the
+    // object fetcher owns it, otherwise the legacy dual-buffer reader does)
+    wire                        legacy_axi_rd_start;
+    wire [AXI_ADDR_WIDTH-1:0]   legacy_axi_rd_addr;
     wire [AXI_DATA_WIDTH-1:0]   axi_rd_data;
     wire                        axi_rd_data_valid;
     wire                        axi_rd_done;
+
+    wire                        axi_rd_start = mode_film ? film_axi_rd_start
+                                                         : legacy_axi_rd_start;
+    wire [AXI_ADDR_WIDTH-1:0]   axi_rd_addr  = mode_film ? film_axi_rd_addr
+                                                         : legacy_axi_rd_addr;
 
     // AXI master <-> DMA write engine
     wire                        axi_wr_start;
@@ -203,19 +231,26 @@ module accelerator_core #(
         .done         (done),
         .input_a_addr (input_a_addr),
         .input_b_addr (input_b_addr),
-        .output_addr  (output_addr)
+        .output_addr  (output_addr),
+        .mode         (mode),
+        .task_id      (task_id),
+        .num_objects  (num_objects),
+        .film_best_idx  (film_best_idx),
+        .film_best_logit(film_best_logit)
     );
 
     controller_fsm u_controller_fsm (
         .clk           (clk),
         .rst_n         (rst_n),
         .start         (start),
+        .mode_film     (mode_film),
         .busy          (busy),
         .done          (done),
         .dma_rd_start  (dma_rd_start),
         .dma_rd_done   (dma_rd_done),
         .compute_start (compute_start),
         .compute_done  (compute_done),
+        .film_done     (film_done),
         .dma_wr_done   (dma_wr_done)
     );
 
@@ -231,11 +266,11 @@ module accelerator_core #(
         .stream_trigger   (compute_start),
         .addr_a           (input_a_addr),
         .addr_b           (input_b_addr),
-        .axi_rd_start     (axi_rd_start),
-        .axi_rd_addr      (axi_rd_addr),
+        .axi_rd_start     (legacy_axi_rd_start),
+        .axi_rd_addr      (legacy_axi_rd_addr),
         .axi_rd_data      (axi_rd_data),
-        .axi_rd_data_valid(axi_rd_data_valid),
-        .axi_rd_done      (axi_rd_done),
+        .axi_rd_data_valid(axi_rd_data_valid && !mode_film),
+        .axi_rd_done      (axi_rd_done && !mode_film),
         .data_a           (dma_data_a),
         .data_b           (dma_data_b),
         .data_valid       (dma_data_valid)
@@ -246,13 +281,54 @@ module accelerator_core #(
     ) u_compute (
         .clk          (clk),
         .rst_n        (rst_n),
-        .start        (compute_start),
+        .start        (compute_start && !mode_film),
         .done         (compute_done),
         .data_a       (dma_data_a),
         .data_b       (dma_data_b),
         .data_valid   (dma_data_valid),
         .result       (compute_result),
         .result_valid (compute_result_valid)
+    );
+
+    film_engine #(
+        .ADDR_WIDTH (AXI_ADDR_WIDTH)
+    ) u_film (
+        .clk          (clk),
+        .rst_n        (rst_n),
+        .start        (compute_start && mode_film),
+        .task_id      (task_id),
+        .num_objects  (num_objects),
+        .obj_base_addr(input_a_addr),
+        .busy         (),
+        .done         (film_done),
+        .fetch_req    (fetch_req),
+        .fetch_addr   (fetch_addr),
+        .fetch_done   (fetch_done),
+        .fetch_data   (fetch_data),
+        .fetch_valid  (fetch_valid),
+        .result       (film_result),
+        .result_valid (film_result_valid),
+        .best_idx     (film_best_idx),
+        .best_logit   (film_best_logit)
+    );
+
+    film_dma_fetch #(
+        .ADDR_WIDTH (AXI_ADDR_WIDTH),
+        .DATA_WIDTH (AXI_DATA_WIDTH),
+        .BURST_LEN  (BURST_LEN)
+    ) u_film_fetch (
+        .clk              (clk),
+        .rst_n            (rst_n),
+        .req              (fetch_req),
+        .addr             (fetch_addr),
+        .done             (fetch_done),
+        .axi_rd_start     (film_axi_rd_start),
+        .axi_rd_addr      (film_axi_rd_addr),
+        .axi_rd_data      (axi_rd_data),
+        .axi_rd_data_valid(axi_rd_data_valid && mode_film),
+        .axi_rd_done      (axi_rd_done && mode_film),
+        .data             (fetch_data),
+        .valid            (fetch_valid)
     );
 
     dma_write_engine #(
@@ -264,8 +340,8 @@ module accelerator_core #(
         .rst_n            (rst_n),
         .done             (dma_wr_done),
         .addr_out         (output_addr),
-        .result           (compute_result),
-        .result_valid     (compute_result_valid),
+        .result           (mode_film ? film_result : compute_result),
+        .result_valid     (mode_film ? film_result_valid : compute_result_valid),
         .axi_wr_start     (axi_wr_start),
         .axi_wr_addr      (axi_wr_addr),
         .axi_wr_data      (axi_wr_data),

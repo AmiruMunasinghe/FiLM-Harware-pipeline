@@ -6,6 +6,7 @@ module controller_fsm (
 
     // From register file
     input  wire        start,
+    input  wire        mode_film,   // 1: FiLM pipeline (self-fetching engine)
     output reg         busy,
     output reg         done,
 
@@ -19,6 +20,11 @@ module controller_fsm (
     // level-held "busy" signal)
     output wire        compute_start,
     input  wire        compute_done,
+
+    // FiLM engine completion (engine is started by compute_start when
+    // mode_film=1 and performs its own DMA object fetches internally,
+    // so READ_MEMORY is skipped entirely in FiLM mode)
+    input  wire        film_done,
 
     // DMA write engine status. The write engine has no start input - it
     // buffers compute_engine results autonomously and self-triggers its
@@ -72,7 +78,7 @@ module controller_fsm (
 
             S_WAIT_START: begin
                 if (start)
-                    next_state = S_READ_MEMORY;
+                    next_state = mode_film ? S_PROCESS : S_READ_MEMORY;
             end
 
             S_READ_MEMORY: begin
@@ -83,7 +89,7 @@ module controller_fsm (
 
             S_PROCESS: begin
                 busy = 1'b1;
-                if (compute_done)
+                if (mode_film ? film_done : compute_done)
                     next_state = S_WRITE_MEMORY;
             end
 

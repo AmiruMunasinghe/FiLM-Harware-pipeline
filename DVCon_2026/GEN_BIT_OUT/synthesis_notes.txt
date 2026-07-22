@@ -1,5 +1,5 @@
-DVCon 2026 - Custom Accelerator: Synthesis Notes
-=================================================
+DVCon 2026 - FiLM Reasoning Accelerator: Synthesis Notes
+=========================================================
 
 Official flow (judges' environment):
   RUN/run.sh -> Option 2 (FPGA Implementation) -> TCL/DVCon_SYN.tcl
@@ -9,27 +9,45 @@ Official flow (judges' environment):
 
 Local licensing note:
   Full-SoC synthesis of xc7k325t requires a licensed Vivado edition.
-  The local machine's Vivado has no license for that device
-  ("ERROR [Common 17-345]: A valid license was not found ... device 'xc7k325t'"),
-  so the full-SoC utilization report must be generated in the judges'
-  licensed environment via the official flow above.
+  The local machine's Vivado has no license for that device, so the full-SoC
+  utilization report must be generated in the judges' licensed environment
+  via the official flow above.
 
 Accelerator-only synthesis (performed locally for resource evidence):
-  To verify synthesizability and measure OUR logic cost, the accelerator was
-  synthesized out-of-context on xc7k160tffg676-2 (the largest license-free
-  Kintex-7 in this install; same 7-series fabric as xc7k325t).
-  Result: Synthesis finished with 0 errors, 0 critical warnings.
+  Accelerator_Top (FiLM engine + legacy element-wise datapath) synthesized
+  out-of-context with Vivado 2024.2 on xc7k160tffg676-2 (largest license-free
+  Kintex-7 in this install; same 7-series fabric primitives - LUT6, DSP48E1,
+  RAMB36E1 - as the target xc7k325t).
+  Result: 0 errors, 0 critical warnings.
+  Timing: all constraints met at 50 MHz (create_clock 20 ns on s_axi_aclk):
+  WNS = +1.307 ns, 0 failing endpoints (13069 checked). See
+  GEN_BIT_OUT/accelerator_ooc_timing.rpt.
 
-  Resource         Used    xc7k160t %    xc7k325t % (target, 203800 LUT / 407600 FF)
-  --------         ----    ----------    -----------------------------------------
-  Slice LUTs       1336       1.32%       ~0.66%
-  Slice Registers  2797       1.38%       ~0.69%
-  Block RAM        0          0.00%        0.00%
-  DSPs             0          0.00%        0.00%   (INT8 multiplies map to LUT fabric)
+  Resource         Used     xc7k160t %    xc7k325t % (target)
+  --------         -----    ----------    -------------------
+  Slice LUTs       25979      25.62%       ~12.7%  (of 203800)
+  Slice Registers   4838       2.39%        ~1.2%  (of 407600)
+  Block RAM Tile   244.5      75.23%       ~54.9%  (of 445)
+  DSPs                 5       0.83%        ~0.6%  (of 840)
 
-  Report: GEN_BIT_OUT/accelerator_ooc_utilization.rpt
+  Reports: GEN_BIT_OUT/accelerator_ooc_utilization.rpt
+           GEN_BIT_OUT/accelerator_ooc_timing.rpt
+
+Budget check against the challenge limits (SoC baseline utilisation from the
+DVCon_2026 brief: 55% LUT, 20% FF, 15% BRAM, 10% DSP on xc7k325t):
+
+  Resource   SoC baseline  + Accelerator  = Total    Fits?
+  --------   ------------  -------------  --------   -----
+  LUT           55%           ~12.7%        ~68%      yes
+  FF            20%            ~1.2%        ~21%      yes
+  BRAM          15%           ~54.9%        ~70%      yes
+  DSP           10%            ~0.6%        ~11%      yes
 
 Interpretation:
-  The accelerator adds well under 1% of the target device's LUTs and FFs and
-  uses no BRAM or DSP, leaving the SoC's stated resource envelope essentially
-  unchanged. It is comfortably within limits.
+  The dominant cost is the ~690 KB of on-chip model storage (weight ROM,
+  requant ROM, 14-task text-embedding cache) which maps to ~245 BRAM tiles.
+  Together with the SoC baseline this lands at roughly 70% BRAM on the
+  target device - within limits, with LUT/FF/DSP comfortably low. The
+  BRAM-resident weights are what allow a full FiLM inference (2 MLPs,
+  modulation, 3-layer scorer, sort over 16 objects) in 36,078 cycles
+  (721.6 us at 50 MHz) with 256 INT8 MACs/cycle and no DDR3 dependence.

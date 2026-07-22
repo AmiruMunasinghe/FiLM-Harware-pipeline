@@ -1,0 +1,46 @@
+  VEGA SoC Accelerator Testbench (accelerator_core)
+  Target: AS1061 RISC-V RV64GC @ 50 MHz
+  Register semantics: [0]=start [1]=done [2]=busy
+========================================================
+
+--- Register Configuration ---
+
+========== TEST 1: Sequential x Constant ==========
+  Latency: 1240 ns (62 cycles)
+  TEST 1: PASS
+
+========== TEST 2: Negative Saturation (back-to-back) ==========
+  Latency: 1240 ns (62 cycles)
+  TEST 2: PASS (all elements saturated to -128)
+
+========== TEST 3: Positive Saturation (back-to-back) ==========
+  Latency: 1240 ns (62 cycles)
+  TEST 3: PASS (all elements saturated to +127)
+
+========== TEST 4: FiLM Reasoning Pipeline (task 10) ==========
+  FiLM inference latency: 721560 ns (36078 cycles @ 50 MHz)
+  word[0] 0xdb06e5a4c9c3bc0a  OK
+  word[1] 0x0bbcbbeafffac6e3  OK
+  word[2] 0x4de1293785cab60f  OK
+  word[3] 0x0000000000000b0f  OK
+  word[4] 0x0000000000000000  OK
+  word[5] 0x0000000000000000  OK
+  word[6] 0x0000000000000000  OK
+  word[7] 0x0000000000000000  OK
+  RESULT reg: best object index 15, logit 11  OK
+  TEST 4: PASS (bit-exact vs NumPy INT8 golden model)
+
+========================================================
+  SIMULATION RESULTS
+========================================================
+  Tests passed  : 4 / 4
+  Tests failed  : 0
+  AXI Slave     : PASS (narrow 32-bit lane handling on 64-bit bus)
+  AXI Master DMA: PASS (burst read/write completed)
+  Compute Engine: PASS (INT8 element-wise multiply with saturation)
+  FiLM Engine   : PASS (MLPs + modulation + bitonic sort, bit-exact)
+  Back-to-back  : PASS (4 consecutive operations without reset)
+  FSM Flow      : IDLE -> WAIT -> [READ] -> PROCESS -> WRITE -> DONE
+========================================================
+
+*** ALL TESTS PASSED ***

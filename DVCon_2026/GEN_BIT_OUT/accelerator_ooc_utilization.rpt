@@ -1,9 +1,9 @@
-Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2024 Advanced Micro Devices, Inc. All Rights Reserved.
 ---------------------------------------------------------------------------------------------------------------------------------------------
-| Tool Version : Vivado v.2025.2 (win64) Build 6299465 Fri Nov 14 19:35:11 GMT 2025
-| Date         : Thu Jul 16 18:40:42 2026
-| Host         : LAPTOP-UBE5DQQD running 64-bit major release  (build 9200)
-| Command      : report_utilization -file C:/Users/ROG/OneDrive/Desktop/DVCON/DVCon_2026/GEN_BIT_OUT/accelerator_ooc_utilization.rpt
+| Tool Version : Vivado v.2024.2 (win64) Build 5239630 Fri Nov 08 22:35:27 MST 2024
+| Date         : Wed Jul 22 17:17:03 2026
+| Host         : DESKTOP-EHVHFAO running 64-bit major release  (build 9200)
+| Command      : report_utilization -file accelerator_ooc_utilization.rpt
 | Design       : Accelerator_Top
 | Device       : xc7k160tffg676-2
 | Speed File   : -2
@@ -28,23 +28,21 @@ Table of Contents
 1. Slice Logic
 --------------
 
-+-------------------------+------+-------+------------+-----------+-------+
-|        Site Type        | Used | Fixed | Prohibited | Available | Util% |
-+-------------------------+------+-------+------------+-----------+-------+
-| Slice LUTs*             | 1336 |     0 |          0 |    101400 |  1.32 |
-|   LUT as Logic          | 1336 |     0 |          0 |    101400 |  1.32 |
-|   LUT as Memory         |    0 |     0 |          0 |     35000 |  0.00 |
-| Slice Registers         | 2797 |     0 |          0 |    202800 |  1.38 |
-|   Register as Flip Flop | 2797 |     0 |          0 |    202800 |  1.38 |
-|   Register as Latch     |    0 |     0 |          0 |    202800 |  0.00 |
-| F7 Muxes                |  224 |     0 |          0 |     50700 |  0.44 |
-| F8 Muxes                |    0 |     0 |          0 |     25350 |  0.00 |
-| Unique Control Sets     |   57 |       |          0 |     25350 |  0.22 |
-+-------------------------+------+-------+------------+-----------+-------+
++-------------------------+-------+-------+------------+-----------+-------+
+|        Site Type        |  Used | Fixed | Prohibited | Available | Util% |
++-------------------------+-------+-------+------------+-----------+-------+
+| Slice LUTs*             | 25979 |     0 |          0 |    101400 | 25.62 |
+|   LUT as Logic          | 25979 |     0 |          0 |    101400 | 25.62 |
+|   LUT as Memory         |     0 |     0 |          0 |     35000 |  0.00 |
+| Slice Registers         |  4838 |     0 |          0 |    202800 |  2.39 |
+|   Register as Flip Flop |  4838 |     0 |          0 |    202800 |  2.39 |
+|   Register as Latch     |     0 |     0 |          0 |    202800 |  0.00 |
+| F7 Muxes                |   374 |     0 |          0 |     50700 |  0.74 |
+| F8 Muxes                |    24 |     0 |          0 |     25350 |  0.09 |
++-------------------------+-------+-------+------------+-----------+-------+
 * Warning! The Final LUT count, after physical optimizations and full implementation, is typically lower. Run opt_design after synthesis, if not already completed, for a more realistic count.
 Warning! LUT value is adjusted to account for LUT combining.
 Warning! For any ECO changes, please run place_design if there are unplaced instances
-** Note: Available Control Sets calculated as Slice * 1, Review the Control Sets Report for more information regarding control sets.
 
 
 1.1 Summary of Registers by Type
@@ -59,34 +57,37 @@ Warning! For any ECO changes, please run place_design if there are unplaced inst
 | 0     |            _ |         Set |            - |
 | 0     |            _ |       Reset |            - |
 | 0     |          Yes |           - |            - |
-| 3     |          Yes |           - |          Set |
-| 2794  |          Yes |           - |        Reset |
+| 19    |          Yes |           - |          Set |
+| 4307  |          Yes |           - |        Reset |
 | 0     |          Yes |         Set |            - |
-| 0     |          Yes |       Reset |            - |
+| 512   |          Yes |       Reset |            - |
 +-------+--------------+-------------+--------------+
 
 
 2. Memory
 ---------
 
-+----------------+------+-------+------------+-----------+-------+
-|    Site Type   | Used | Fixed | Prohibited | Available | Util% |
-+----------------+------+-------+------------+-----------+-------+
-| Block RAM Tile |    0 |     0 |          0 |       325 |  0.00 |
-|   RAMB36/FIFO* |    0 |     0 |          0 |       325 |  0.00 |
-|   RAMB18       |    0 |     0 |          0 |       650 |  0.00 |
-+----------------+------+-------+------------+-----------+-------+
++-------------------+-------+-------+------------+-----------+-------+
+|     Site Type     |  Used | Fixed | Prohibited | Available | Util% |
++-------------------+-------+-------+------------+-----------+-------+
+| Block RAM Tile    | 244.5 |     0 |          0 |       325 | 75.23 |
+|   RAMB36/FIFO*    |   244 |     0 |          0 |       325 | 75.08 |
+|     RAMB36E1 only |   244 |       |            |           |       |
+|   RAMB18          |     1 |     0 |          0 |       650 |  0.15 |
+|     RAMB18E1 only |     1 |       |            |           |       |
++-------------------+-------+-------+------------+-----------+-------+
 * Note: Each Block RAM Tile only has one FIFO logic available and therefore can accommodate only one FIFO36E1 or one FIFO18E1. However, if a FIFO18E1 occupies a Block RAM Tile, that tile can still accommodate a RAMB18E1
 
 
 3. DSP
 ------
 
-+-----------+------+-------+------------+-----------+-------+
-| Site Type | Used | Fixed | Prohibited | Available | Util% |
-+-----------+------+-------+------------+-----------+-------+
-| DSPs      |    0 |     0 |          0 |       600 |  0.00 |
-+-----------+------+-------+------------+-----------+-------+
++----------------+------+-------+------------+-----------+-------+
+|    Site Type   | Used | Fixed | Prohibited | Available | Util% |
++----------------+------+-------+------------+-----------+-------+
+| DSPs           |    5 |     0 |          0 |       600 |  0.83 |
+|   DSP48E1 only |    5 |       |            |           |       |
++----------------+------+-------+------------+-----------+-------+
 
 
 4. IO and GT Specific
@@ -153,20 +154,25 @@ Warning! For any ECO changes, please run place_design if there are unplaced inst
 7. Primitives
 -------------
 
-+----------+------+---------------------+
-| Ref Name | Used | Functional Category |
-+----------+------+---------------------+
-| FDCE     | 2794 |        Flop & Latch |
-| LUT6     |  713 |                 LUT |
-| LUT2     |  345 |                 LUT |
-| LUT4     |  258 |                 LUT |
-| MUXF7    |  224 |               MuxFx |
-| LUT3     |  202 |                 LUT |
-| LUT5     |  177 |                 LUT |
-| CARRY4   |  132 |          CarryLogic |
-| LUT1     |   10 |                 LUT |
-| FDPE     |    3 |        Flop & Latch |
-+----------+------+---------------------+
++----------+-------+---------------------+
+| Ref Name |  Used | Functional Category |
++----------+-------+---------------------+
+| LUT2     | 12253 |                 LUT |
+| LUT6     |  8828 |                 LUT |
+| LUT4     |  7269 |                 LUT |
+| CARRY4   |  5025 |          CarryLogic |
+| FDCE     |  4307 |        Flop & Latch |
+| LUT5     |  2548 |                 LUT |
+| LUT3     |  2366 |                 LUT |
+| FDRE     |   512 |        Flop & Latch |
+| MUXF7    |   374 |               MuxFx |
+| LUT1     |   251 |                 LUT |
+| RAMB36E1 |   244 |        Block Memory |
+| MUXF8    |    24 |               MuxFx |
+| FDPE     |    19 |        Flop & Latch |
+| DSP48E1  |     5 |    Block Arithmetic |
+| RAMB18E1 |     1 |        Block Memory |
++----------+-------+---------------------+
 
 
 8. Black Boxes
