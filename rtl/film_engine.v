@@ -7,7 +7,7 @@
 //   gamma = W_g2 @ relu(W_g1 @ t + b_g1) + b_g2          (512 -> 256 -> 512)
 //   beta  = W_b2 @ relu(W_b1 @ t + b_b1) + b_b2          (512 -> 256 -> 512)
 //   for each object i:
-//     x_i   <- DMA fetch (512 bytes from DDR3)
+//     x_i   <- DMA fetch (512 bytes from SoC internal RAM)
 //     m_i   = requant(gamma * x_i + beta)                 (element-wise FiLM)
 //     h1    = relu(W_s1 @ m_i + b_s1)                     (512 -> 256)
 //     h2    = relu(W_s2 @ h1  + b_s2)                     (256 -> 128)
@@ -34,7 +34,7 @@ module film_engine #(
     input  wire                  start,          // pulse
     input  wire [3:0]            task_id,        // 0..13
     input  wire [4:0]            num_objects,    // 1..16
-    input  wire [ADDR_WIDTH-1:0] obj_base_addr,  // DDR3 base of N x 512B embeddings
+    input  wire [ADDR_WIDTH-1:0] obj_base_addr,  // memory base of N x 512B embeddings
 
     output wire                  busy,
     output reg                   done,           // pulse

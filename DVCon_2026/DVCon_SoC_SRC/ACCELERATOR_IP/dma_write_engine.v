@@ -8,7 +8,7 @@ module dma_write_engine #(
     input  wire                    clk,
     input  wire                    rst_n,
 
-    // Pulses once the buffered burst has been written to DDR3.
+    // Pulses once the buffered burst has been written to memory (SoC internal RAM).
     // There is no "start" input: this engine continuously buffers
     // compute_engine results as they arrive (which happens during the
     // FSM's PROCESS state, before WRITE_MEMORY is ever entered) and
